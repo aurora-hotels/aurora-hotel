@@ -48,6 +48,7 @@ Adrian Zieliński (koordynator i analityk), Piotr Świadek, Wiktoria Sobejko, An
 | Zrozumieć kod i bazę danych                       | [Budowa aplikacji](budowa-aplikacji.md)                                      |
 | Znaleźć kryteria historyjki                       | Jira, np. [KAN-9](https://zielinskiadis.atlassian.net/browse/KAN-9)          |
 | Sprawdzić, co i dlaczego ustalił zespół           | [Spotkania](spotkania/README.md)                                             |
+| Zobaczyć, co i kiedy zmieniło się w projekcie     | [Historia zmian](historia-zmian.md)                                          |
 | Zobaczyć wyniki testów albo zgłosić błąd          | [Testy i odbiór](testy-i-odbior.md)                                          |
 | Znaleźć wynik próby, np. przepływu na KAN-2       | [Testy i odbiór](testy-i-odbior.md#próba-przepływu-w-jirze)                  |
 | Postawić aplikację na serwerze VPS                | [Wdrożenie na VPS](wdrozenie-vps.md)                                         |
