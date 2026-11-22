@@ -35,7 +35,7 @@ Role na stronie [Zespół](../zespol.md#skład-i-role); przypisania kart w Jirze
 
 | Osoba             | Obszar                    | Zastępstwo       |
 | ----------------- | ------------------------- | ---------------- |
-| Adrian Zieliński  | Koordynacja               | Piotr Świadek    |
+| Adrian Zieliński  | Koordynacja i analiza     | Piotr Świadek    |
 | Piotr Świadek     | Zakres i potrzeby klienta | Wiktoria Sobejko |
 | Rafał Świętkowski | Interfejs                 | Adrian Zieliński |
 | Jesika Proczek    | Testy ręczne              | Filip Włodarczyk |

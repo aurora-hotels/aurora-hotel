@@ -6,17 +6,18 @@ Najpierw przygotowujemy działającą wersję hotelu, potem podłączamy projekt
 
 ## Etapy
 
-| Etap                       | Zakres                                                                       | Jak sprawdzamy                                                   | Stan na 19.11.2026                            |
-| -------------------------- | ---------------------------------------------------------------------------- | ---------------------------------------------------------------- | --------------------------------------------- |
-| 1. Uruchomienie projektu   | Konfiguracja, skrypty, baza, serwer i interfejs                              | Instalacja w pustym katalogu                                     | Wykonane, w weryfikacji (KAN-23)              |
-| 2. Rezerwacje              | Konta, pokoje, dostępność, ceny i pakiety                                    | Uprawnienia, daty, wycena i równoczesny zapis tego samego pokoju | Wykonane, w weryfikacji (KAN-1, KAN-7, KAN-9) |
-| 3. Obsługa hotelu          | Zmiany i anulowanie pobytu, zameldowanie, wymeldowanie, panel administratora | Przejścia stanów i formularze                                    | Wykonane, w weryfikacji (KAN-11)              |
-| 4. Połączenia z partnerami | Usługi A/B, vouchery D, klucze i tryb demo                                   | Rezerwacja usługi, odmowa, przekroczenie czasu i ponowienie      | Wykonane w trybie demo (KAN-13)               |
-| 5. Interfejs               | Ekrany klienta, recepcji i administratora                                    | Testy w przeglądarce i na wąskim ekranie                         | Wykonane, w weryfikacji                       |
-| 6. Dokumentacja i poprawki | API, opis aplikacji, wyniki testów, projekt endpointów, API wewnętrzne       | Build i ponowne testy, obraz Docker                              | Wykonane                                      |
-| 7. Wspólna próba           | Uruchomione aplikacje A, B i C; D w trybie demo (brak grupy D)               | Rezerwacja, usługi A/B, przebieg vouchera w trybie demo          | Czeka na adresy i klucze grup A i B           |
+| Etap                       | Zakres                                                                       | Jak sprawdzamy                                                   | Stan na 22.11.2026                                  |
+| -------------------------- | ---------------------------------------------------------------------------- | ---------------------------------------------------------------- | --------------------------------------------------- |
+| 1. Uruchomienie projektu   | Konfiguracja, skrypty, baza, serwer i interfejs                              | Instalacja w pustym katalogu                                     | Wykonane (KAN-23)                                   |
+| 2. Rezerwacje              | Konta, pokoje, dostępność, ceny i pakiety                                    | Uprawnienia, daty, wycena i równoczesny zapis tego samego pokoju | Wykonane (KAN-1, KAN-7, KAN-9)                      |
+| 3. Obsługa hotelu          | Zmiany i anulowanie pobytu, zameldowanie, wymeldowanie, panel administratora | Przejścia stanów i formularze                                    | Wykonane (KAN-11)                                   |
+| 4. Połączenia z partnerami | Usługi A/B, vouchery D, klucze i tryb demo                                   | Rezerwacja usługi, odmowa, przekroczenie czasu i ponowienie      | Wykonane; A i B w trybie demo, D bez grupy (KAN-13) |
+| 5. Interfejs               | Ekrany klienta, recepcji i administratora                                    | Testy w przeglądarce i na wąskim ekranie                         | Wykonane                                            |
+| 6. Dokumentacja i poprawki | API, opis aplikacji, wyniki testów, projekt endpointów, API wewnętrzne       | Build i ponowne testy, obraz Docker                              | Wykonane                                            |
+| 7. Wdrożenie               | Aplikacja na serwerze VPS z HTTPS, dostępna dla innych grup                  | Kontrola po wdrożeniu z [instrukcji](wdrozenie-vps.md)           | Wykonane: https://aurora.adiss.pl                   |
+| 8. Wspólna próba           | Uruchomione aplikacje A, B i C; D w trybie demo (brak grupy D)               | Rezerwacja, usługi A/B, przebieg vouchera w trybie demo          | Gotowe po naszej stronie; czeka na grupy A i B      |
 
-„W weryfikacji” oznacza status „W trakcie weryfikacji” w Jirze: praca jest wykonana, ale druga osoba nie zapisała jeszcze wyniku odbioru. Szczegóły wymagań F-01–F-13 są w [wymaganiach](wymagania.md), a wyniki testów w [testach i odbiorze](testy-i-odbior.md).
+Wszystkie karty w Jirze mają status „Gotowe” (22.11.2026). Szczegóły wymagań F-01–F-13 są w [wymaganiach](wymagania.md), a wyniki testów w [testach i odbiorze](testy-i-odbior.md).
 
 ## Kamienie milowe
 
@@ -30,13 +31,14 @@ Wykonane:
 | 08.11.2026 | Warsztat decyzji zespołowych [W1–W7](spotkania/README.md)                                        |
 | 16.11.2026 | Przegląd kodu z poprawkami, przeniesienie dokumentacji do repozytorium, [projekt endpointów API] |
 | 19.11.2026 | API wewnętrzne W-01–W-05, praca bez projektu D, obraz Docker sprawdzony, instrukcja wdrożenia    |
+| 21.11.2026 | Zmiany scalone do `main` (PR #1), testy w GitHub Actions przechodzą, aplikacja na serwerze VPS   |
+| 22.11.2026 | Kontrola wdrożenia na https://aurora.adiss.pl, wszystkie karty w Jirze odebrane („Gotowe”)       |
 
 Przed nami:
 
 | Kamień milowy                | Warunek                                                      | Odpowiedzialny      |
 | ---------------------------- | ------------------------------------------------------------ | ------------------- |
 | Uzgodnione kontrakty z A i B | Wypełniona tabela ustaleń w [kontraktach](api/integracje.md) | Adrian, Wiktoria    |
-| Aplikacja na serwerze VPS    | Kroki z [instrukcji wdrożenia](wdrozenie-vps.md)             | Adrian              |
 | Wspólna próba A/B/C          | Zapisany protokół wspólnego testu                            | Adrian              |
 | Pokaz na zajęciach           | Przećwiczony [scenariusz pokazu](demo.md)                    | Adrian, cały zespół |
 
@@ -83,4 +85,4 @@ Kolejność: konta i pokoje mogły powstawać równolegle, potem rezerwacja, rec
 
 ## Wspólna integracja
 
-Najbliższy etap obejmuje postawienie aplikacji na serwerze, uzgodnienie adresów, kluczy i kontraktów z grupami A i B oraz próbę na ich aplikacjach. Projektu D w grupie nie ma, więc vouchery pokazujemy w trybie demo. Koordynacja: Adrian. Porównanie struktur danych: Wiktoria. Wynik wspólnego scenariusza i ewentualne różnice w API nie są jeszcze potwierdzone. Kroki przejścia z trybu demo do realnej próby opisują [kontrakty](api/integracje.md#jak-przejść-z-demo-do-realnej-próby).
+Aplikacja działa na serwerze pod adresem https://aurora.adiss.pl, a nasze API jest dostępne dla innych grup. Wspólna próba wymaga adresów, kluczy i kontraktów grup A i B; nasza część jest gotowa. Projektu D w grupie nie ma, więc vouchery pokazujemy w trybie demo. Koordynacja: Adrian. Porównanie struktur danych: Wiktoria. Wynik wspólnego scenariusza i ewentualne różnice w API nie są jeszcze potwierdzone. Kroki przejścia z trybu demo do realnej próby opisują [kontrakty](api/integracje.md#jak-przejść-z-demo-do-realnej-próby).

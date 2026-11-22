@@ -2,6 +2,8 @@
 
 Przeznaczenie: uruchomienie aplikacji na publicznym serwerze, także do wspólnych prób z innymi grupami. Opiekun: Adrian Zieliński.
 
+**Nasze wdrożenie:** https://aurora.adiss.pl, od 21 listopada 2026. Kontrolę z punktu „Sprawdzenie po wdrożeniu” wykonaliśmy 22 listopada 2026: HTTP przekierowuje na HTTPS, cookie sesji ma flagi `Secure`, `HttpOnly` i `SameSite=Lax`, serwer wysyła nagłówki HSTS i CSP, `/health` i `/api/docs` odpowiadają, a `/internal` z zewnątrz zwraca 404.
+
 Instrukcja zakłada serwer z Ubuntu 24.04 lub Debianem 12, domenę skierowaną na adres serwera (rekord `A`, np. `hotel.example.pl`) i dostęp przez SSH. Aplikacja działa w jednym kontenerze, a HTTPS zapewnia Caddy. W poleceniach zastąp `hotel.example.pl` własną domeną.
 
 ## 1. Przygotowanie serwera

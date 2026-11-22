@@ -2,6 +2,8 @@
 
 Projekt C z przedmiotu Projekt Zespołowy. Aplikacja do rezerwowania pokoi i obsługi pobytu w hotelu.
 
+Wersja na serwerze: **https://aurora.adiss.pl** · API: https://aurora.adiss.pl/api/v1 · opis API: https://aurora.adiss.pl/api/docs
+
 Klient wybiera termin, pokój i pakiet. Recepcja obsługuje gości oraz planuje masaże i treningi. Administrator zarządza ofertą, kontami i ustawieniami.
 
 W projekcie są:

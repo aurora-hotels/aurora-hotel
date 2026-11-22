@@ -11,7 +11,7 @@ Powiązane strony:
 
 API usług wewnętrznych hotelu (`/internal/v1`, [openapi-internal.yaml](../openapi-internal.yaml)) nie jest przeznaczone dla innych grup: działa tylko z tokenami usług hotelu i na serwerze publicznym nie jest dostępne z Internetu.
 
-Lokalny adres API to `http://localhost:3001/api/v1`. Do wspólnego testu podamy adres naszego serwera (wdrożenie opisuje [Wdrożenie na VPS](../wdrozenie-vps.md)). `GET /features` informuje, które połączenia z innymi projektami są włączone. Po uruchomieniu aplikacji interaktywny opis jest pod `/api/docs`, a plik specyfikacji pod `/api/openapi.yaml`.
+Adres API na serwerze: `https://aurora.adiss.pl/api/v1`, interaktywny opis: https://aurora.adiss.pl/api/docs. Lokalnie: `http://localhost:3001/api/v1`. Klucz API dla grupy wydaje administrator hotelu. `GET /features` informuje, które połączenia z innymi projektami są włączone. Po uruchomieniu aplikacji interaktywny opis jest pod `/api/docs`, a plik specyfikacji pod `/api/openapi.yaml`.
 
 ## Klucz i uprawnienia partnera
 

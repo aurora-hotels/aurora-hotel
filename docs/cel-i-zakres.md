@@ -60,9 +60,9 @@ Kolejność ustaliliśmy na spotkaniu [W2](spotkania/W2-zakres-pierwszej-wersji.
 
 Eksport listy rezerwacji do CSV i rozbudowane filtry. Sposób postępowania z taką prośbą opisuje [ćwiczenie ze zmiany zakresu](spotkania/cwiczenie-zmiana-zakresu-csv.md).
 
-## Co zostało do zrobienia przed pokazem
+## Stan na 22 listopada 2026
 
-- Uzgodnienie adresów, kluczy i kontraktów z grupami A i B oraz wspólna próba na ich aplikacjach. Projektu D w naszej grupie nikt nie podjął: połączenie z D zostaje w trybie demo i można je wyłączyć ([praca bez D](budowa-aplikacji.md#praca-bez-projektu-d)).
-- Postawienie aplikacji na serwerze według [instrukcji wdrożenia](wdrozenie-vps.md), żeby pozostałe grupy mogły łączyć się z naszym API.
+- Cały zakres jest zrobiony, przetestowany i odebrany w Jirze. Aplikacja działa pod adresem https://aurora.adiss.pl.
+- Nasze API jest dostępne dla innych grup ([instrukcja](api/README.md)). Wspólna próba wymaga adresów, kluczy i kontraktów grup A i B. Projektu D w naszej grupie nikt nie podjął: połączenie z D zostaje w trybie demo i można je wyłączyć ([praca bez D](budowa-aplikacji.md#praca-bez-projektu-d)).
 
 Szczegóły: [wymagania](wymagania.md), [plan prac](plan-prac.md), [testy i odbiór](testy-i-odbior.md).

@@ -9,7 +9,8 @@ Opiekun strony: Adrian Zieliński.
 ## Stan projektu
 
 - Aplikacja jest kompletna: konta, rezerwacje, recepcja, pakiety, administracja, API dla innych grup i API usług wewnętrznych (monitoring, harmonogram, kopie zapasowe).
-- Działa lokalnie i w kontenerze Docker; instrukcja dla serwera VPS jest gotowa.
+- Działa na serwerze pod adresem https://aurora.adiss.pl (od 21 listopada 2026), a także lokalnie i w kontenerze Docker.
+- Wszystkie karty w Jirze są odebrane i mają status „Gotowe” (22 listopada 2026); testy w GitHub Actions przechodzą.
 - Połączenia z A, B i D są sprawdzone w trybie demo oraz na lokalnych serwerach HTTP. W naszej grupie nie ma projektu D: połączenie z D działa w trybie demo i można je wyłączyć bez wpływu na resztę aplikacji.
 - Wspólna próba z rzeczywistymi aplikacjami grup A i B wymaga ich adresów i kluczy.
 
@@ -17,7 +18,7 @@ Szczegóły i wyniki testów: [Testy i odbiór](testy-i-odbior.md).
 
 ## Zespół
 
-Adrian Zieliński (koordynator), Piotr Świadek, Wiktoria Sobejko, Andrii Yaremko, Rafał Świętkowski, Filip Włodarczyk i Jesika Proczek. Role i zasady współpracy opisuje strona [Zespół](zespol.md).
+Adrian Zieliński (koordynator i analityk), Piotr Świadek, Wiktoria Sobejko, Andrii Yaremko, Rafał Świętkowski, Filip Włodarczyk i Jesika Proczek. Role i zasady współpracy opisuje strona [Zespół](zespol.md).
 
 ## Spis dokumentacji
 
