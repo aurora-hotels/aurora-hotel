@@ -31,7 +31,7 @@ Wykonane:
 | 08.11.2026 | Warsztat decyzji zespołowych [W1–W7](spotkania/README.md)                                        |
 | 16.11.2026 | Przegląd kodu z poprawkami, przeniesienie dokumentacji do repozytorium, [projekt endpointów API] |
 | 19.11.2026 | API wewnętrzne W-01–W-05, praca bez projektu D, obraz Docker sprawdzony, instrukcja wdrożenia    |
-| 21.11.2026 | Zmiany scalone do `main` (PR #1), testy w GitHub Actions przechodzą, aplikacja na serwerze VPS   |
+| 21.11.2026 | Zmiany scalone do `main`, testy w GitHub Actions przechodzą, aplikacja na serwerze VPS           |
 | 22.11.2026 | Kontrola wdrożenia na https://aurora.adiss.pl, wszystkie karty w Jirze odebrane („Gotowe”)       |
 
 Przed nami:
