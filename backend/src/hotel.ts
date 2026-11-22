@@ -75,9 +75,18 @@ export interface Reservation {
   createdAt: string;
   updatedAt: string;
 }
-export function pageQuery(query: Record<string, unknown>) {
+// Hotel ma najwyżej 100 pokoi, więc lista pokoi i wynik wyszukiwania mieszczą się na jednej
+// stronie. Pozostałe listy (pobyty, dziennik) domyślnie pokazują po 20 pozycji.
+export const MAX_ROOMS = 100;
+export function pageQuery(query: Record<string, unknown>, defaultPageSize = 20) {
   const page = z.coerce.number().int().min(1).max(100000).default(1).parse(query.page);
-  const pageSize = z.coerce.number().int().min(1).max(100).default(20).parse(query.pageSize);
+  const pageSize = z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(100)
+    .default(defaultPageSize)
+    .parse(query.pageSize);
   return { page, pageSize, offset: (page - 1) * pageSize };
 }
 export const roomView = (room: Room) => ({
@@ -248,7 +257,7 @@ function catalogScope(req: { actor?: Actor }) {
 }
 hotelRouter.get('/rooms', (req, res) => {
   catalogScope(req);
-  const page = pageQuery(req.query);
+  const page = pageQuery(req.query, MAX_ROOMS);
   const items = all<Room>(
     'SELECT * FROM rooms WHERE active=1 ORDER BY number LIMIT ? OFFSET ?',
     page.pageSize,
@@ -300,7 +309,7 @@ hotelRouter.get('/availability', (req, res) => {
     .strict()
     .parse(req.query);
   validateStay(query.checkIn, query.checkOut);
-  const page = pageQuery(query);
+  const page = pageQuery(query, MAX_ROOMS);
   const packageItem = query.packageId
     ? get<Package>('SELECT * FROM packages WHERE id=? AND active=1', query.packageId)
     : undefined;

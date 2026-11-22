@@ -660,3 +660,37 @@ describe('Prostszy zapis rezerwacji', () => {
     expect(result.body.guestNames).toEqual(['Jan Testowy', 'Anna Testowa']);
   });
 });
+
+// Ten blok musi być ostatni: zapełnia hotel do limitu pokoi.
+describe('Limit 100 pokoi', () => {
+  it('Lista pokoi mieści cały hotel na jednej stronie, a 101. pokoju nie da się dodać', async () => {
+    const count = () => database.get<any>('SELECT COUNT(*) AS n FROM rooms')!.n as number;
+    for (let i = count(); i < 99; i++)
+      database.run(
+        "INSERT INTO rooms(id,number,type,description,capacity,nightlyRateMinor,equipment,active) VALUES(?,?,'Pokój testowy','',2,20000,'[]',1)",
+        randomUUID(),
+        `L-${i}`,
+      );
+    await room();
+    expect(count()).toBe(100);
+    const extra = await write(admin, 'post', '/admin/rooms', {
+      number: 'L-101',
+      type: 'Pokój testowy',
+      description: '',
+      capacity: 2,
+      nightlyRateMinor: 20000,
+      equipment: [],
+      active: true,
+    });
+    expect(extra.status).toBe(409);
+    expect(extra.body.error.code).toBe('ROOM_LIMIT_REACHED');
+    const list = await customer.get('/api/v1/rooms');
+    expect(list.body.pageSize).toBe(100);
+    expect(list.body.items).toHaveLength(list.body.total);
+    const search = await customer
+      .get('/api/v1/availability')
+      .query({ checkIn: day(90), checkOut: day(91), guests: 1 });
+    expect(search.body.pageSize).toBe(100);
+    expect((await admin.get('/api/v1/admin/rooms')).body.items).toHaveLength(100);
+  });
+});

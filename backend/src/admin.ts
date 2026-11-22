@@ -5,7 +5,7 @@ import { all, get, run, transaction } from './db.js';
 import { assert } from './errors.js';
 import { audit, hashPassword, now, requireRole, safeUser, type UserRow } from './security.js';
 import { emailSchema, nameSchema, passwordSchema, phoneSchema } from './auth.js';
-import { packageView, roomView, pageQuery, type Room, type Package } from './hotel.js';
+import { MAX_ROOMS, packageView, roomView, pageQuery, type Room, type Package } from './hotel.js';
 export const adminRouter = Router();
 adminRouter.use('/admin', requireRole('admin'));
 const roomSchema = z
@@ -54,7 +54,7 @@ function assertRoomNumberFree(number: string, exceptId = '') {
   );
 }
 adminRouter.get('/admin/rooms', (req, res) => {
-  const { page, pageSize, offset } = pageQuery(req.query);
+  const { page, pageSize, offset } = pageQuery(req.query, MAX_ROOMS);
   res.json({
     items: all<Room>('SELECT * FROM rooms ORDER BY number LIMIT ? OFFSET ?', pageSize, offset).map(
       roomView,
@@ -68,6 +68,16 @@ adminRouter.post('/admin/rooms', (req, res) => {
   const body = roomSchema.parse(req.body);
   const id = randomUUID();
   transaction(() => {
+    // Limit dotyczy wszystkich pokoi, także wyłączonych z oferty: wyłączony pokój nadal
+    // istnieje w hotelu i można go ponownie udostępnić.
+    const count = get<{ n: number }>('SELECT COUNT(*) n FROM rooms')!.n;
+    assert(
+      count < MAX_ROOMS,
+      409,
+      'ROOM_LIMIT_REACHED',
+      `Hotel może mieć najwyżej ${MAX_ROOMS} pokoi. Zmień dane istniejącego pokoju zamiast dodawać nowy.`,
+      { limit: MAX_ROOMS },
+    );
     assertRoomNumberFree(body.number);
     run(
       'INSERT INTO rooms(id,number,type,description,capacity,nightlyRateMinor,equipment,active) VALUES(?,?,?,?,?,?,?,?)',
