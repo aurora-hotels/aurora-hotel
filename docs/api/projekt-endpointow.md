@@ -99,12 +99,12 @@ Kontrakt: [openapi-internal.yaml](../openapi-internal.yaml). Wywołują je wył�
 | [ZT-05](karty-endpointow.md#zt-05--zarezerwuj-pobyt)                                           | `POST /api/v1/reservations`                                           | Utworzenie rezerwacji pobytu. Odbiorca: klient w przeglądarce, recepcja dla gościa bez konta, serwer partnera D dla posiadacza vouchera. |
 | [ZT-06](karty-endpointow.md#zt-06--pokaż-rezerwacje)                                           | `GET /api/v1/reservations`                                            | Lista rezerwacji z filtrowaniem. Odbiorca: klient (moje rezerwacje), recepcja (pulpit przyjazdów i wyjazdów), serwer partnera.           |
 | [ZT-07](karty-endpointow.md#zt-07--pobierz-szczegóły-rezerwacji)                               | `GET /api/v1/reservations/{id}`                                       | Szczegóły jednej rezerwacji. Odbiorca: właściciel rezerwacji, recepcja, administrator.                                                   |
-| [ZT-08](karty-endpointow.md#zt-08--zmień-daty-i-liczbę-gości)                                  | `PATCH /api/v1/reservations/{id}`                                     | Zmiana dat i liczby gości. Odbiorca: właściciel rezerwacji przed dniem przyjazdu, recepcja i administrator także później.                |
+| [ZT-08](karty-endpointow.md#zt-08--zmień-termin-pobytu-lub-listę-gości)                        | `PATCH /api/v1/reservations/{id}`                                     | Zmiana dat pobytu lub składu gości. Odbiorca: właściciel rezerwacji przed dniem przyjazdu, recepcja i administrator także później.       |
 | [ZT-09](karty-endpointow.md#zt-09--anuluj-rezerwację-pobytu)                                   | `POST /api/v1/reservations/{id}/cancel`                               | Anulowanie rezerwacji; najpierw anuluje usługi A/B. Odbiorca: właściciel rezerwacji przed dniem przyjazdu, recepcja i administrator.     |
 | [ZT-10](karty-endpointow.md#zt-10--pokaż-usługi-w-planie-pobytu)                               | `GET /api/v1/reservations/{id}/plan`                                  | Plan pobytu: usługi pakietu, ich zamówienia u A/B i stan zgłoszenia do D. Odbiorca: właściciel rezerwacji, recepcja, administrator.      |
 | [ZT-11](karty-endpointow.md#zt-11--zamelduj-gościa)                                            | `POST /api/v1/reservations/{id}/check-in`                             | Zameldowanie gości. Odbiorca: recepcja.                                                                                                  |
 | [ZT-12](karty-endpointow.md#zt-12--zakończ-pobyt-i-potwierdź-nocleg-w-d)                       | `POST /api/v1/reservations/{id}/check-out`                            | Wymeldowanie gości i zgłoszenie do D wykonania noclegu. Odbiorca: recepcja.                                                              |
-| [ZT-13](karty-endpointow.md#zt-13--popraw-listę-gości-i-dane-kontaktowe)                       | `PATCH /api/v1/reservations/{id}/guests`                              | Poprawa listy gości i danych kontaktowych. Odbiorca: recepcja.                                                                           |
+| [ZT-13](karty-endpointow.md#zt-13--popraw-dane-gości-lub-kontakt)                              | `PATCH /api/v1/reservations/{id}/guests`                              | Poprawa pisowni imion i nazwisk gości lub danych kontaktowych bez zmiany liczby osób. Odbiorca: recepcja.                                |
 | [ZT-14](karty-endpointow.md#zt-14--zmień-przypisanie-usługi-notatkę-lub-stan-usługi-hotelowej) | `PATCH /api/v1/reservations/{id}/items/{itemId}`                      | Zmiana przypisania usługi pakietu do gościa, notatki albo stanu usługi hotelowej. Odbiorca: recepcja.                                    |
 | [ZT-15](karty-endpointow.md#zt-15--sprawdź-dostępność-masażu-lub-treningu)                     | `GET /api/v1/reservations/{id}/partner-availability`                  | Wolne terminy masażu (A) lub treningu (B) dla usługi z pakietu. Odbiorca: recepcja.                                                      |
 | [ZT-16](karty-endpointow.md#zt-16--zarezerwuj-usługę-z-pakietu-u-partnera)                     | `POST /api/v1/reservations/{id}/partner-bookings`                     | Zamówienie usługi z pakietu u partnera A lub B. Odbiorca: recepcja.                                                                      |
@@ -349,20 +349,16 @@ Content-Type: application/json
   "roomId": "room-101",
   "checkIn": "2027-06-15",
   "checkOut": "2027-06-17",
-  "guests": 1,
-  "expectedTotalMinor": 48000,
-  "guest": {
-    "name": "Anna Testowa",
-    "email": "anna@example.com",
-    "phone": ""
-  },
   "guestNames": [
     "Anna Testowa"
-  ]
+  ],
+  "contact": {
+    "email": "anna@example.com"
+  }
 }
 ```
 
-Odpowiedź poprawna: 201 Created. Token należy do partnera D. Właściciela (`partnerId`), numer, status i cenę ustalił serwer.
+Odpowiedź poprawna: 201 Created. Token należy do partnera D. Właściciela (`partnerId`), numer, status, cenę i liczbę gości ustalił serwer; imię i nazwisko osoby kontaktowej uzupełnił z listy gości.
 
 ```http
 HTTP/1.1 201 Created
@@ -370,8 +366,8 @@ Content-Type: application/json; charset=utf-8
 Cache-Control: no-store
 
 {
-  "id": "dbe83f76-b166-4300-bb51-c932c5bd746a",
-  "number": "AH-2026-AAE5EAF3",
+  "id": "381bb0cb-d031-4d83-939b-4ec07d74fbb1",
+  "number": "AH-2026-1243C086",
   "userId": null,
   "partnerId": "D",
   "roomId": "room-101",
@@ -394,14 +390,14 @@ Cache-Control: no-store
   "checkIn": "2027-06-15",
   "checkOut": "2027-06-17",
   "guests": 1,
-  "guest": {
+  "guestNames": [
+    "Anna Testowa"
+  ],
+  "contact": {
     "name": "Anna Testowa",
     "email": "anna@example.com",
     "phone": ""
   },
-  "guestNames": [
-    "Anna Testowa"
-  ],
   "status": "confirmed",
   "version": 1,
   "pricing": {
@@ -411,15 +407,12 @@ Cache-Control: no-store
     "totalMinor": 48000,
     "currency": "PLN"
   },
-  "nightlyRateMinor": 24000,
-  "packagePriceMinor": 0,
-  "totalMinor": 48000,
   "fundingSource": "direct",
   "hasVoucher": false,
   "hotelComponentId": null,
   "items": [],
-  "createdAt": "2026-11-16T15:59:48.748Z",
-  "updatedAt": "2026-11-16T15:59:48.748Z"
+  "createdAt": "2026-11-22T15:25:48.135Z",
+  "updatedAt": "2026-11-22T15:25:48.135Z"
 }
 ```
 
@@ -438,7 +431,7 @@ Content-Type: application/json; charset=utf-8
 }
 ```
 
-Drugi scenariusz błędny: Inny partner odczytuje tę rezerwację: `GET /api/v1/reservations/dbe83f76-b166-4300-bb51-c932c5bd746a` z własnym, poprawnym kluczem.
+Drugi scenariusz błędny: Inny partner odczytuje tę rezerwację: `GET /api/v1/reservations/381bb0cb-d031-4d83-939b-4ec07d74fbb1` z własnym, poprawnym kluczem.
 
 ```http
 HTTP/1.1 404 Not Found
@@ -465,7 +458,7 @@ Host: localhost:3001
 Accept: application/json
 ```
 
-Odpowiedź poprawna: 200 OK. Odpowiedź skrócona do dwóch z 5 pokoi.
+Odpowiedź poprawna: 200 OK. Odpowiedź skrócona do dwóch z 6 pokoi.
 
 ```http
 HTTP/1.1 200 OK
@@ -517,9 +510,9 @@ Cache-Control: no-store
       }
     }
   ],
-  "total": 5,
+  "total": 6,
   "page": 1,
-  "pageSize": 20
+  "pageSize": 100
 }
 ```
 

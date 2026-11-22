@@ -323,32 +323,32 @@ Odpowiedzi błędów:
 
 ### ZT-05 — Zarezerwuj pobyt
 
-| Element                        | Opis                                                                                                                                                                                                                                                                        |
-| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Grupa                          | ZT — zewnętrzny z tokenem                                                                                                                                                                                                                                                   |
-| Metoda i ścieżka               | `POST /api/v1/reservations`                                                                                                                                                                                                                                                 |
-| Cel operacji i odbiorca        | Utworzenie rezerwacji pobytu. Odbiorca: klient w przeglądarce, recepcja dla gościa bez konta, serwer partnera D dla posiadacza vouchera.                                                                                                                                    |
-| Wymagany token i tożsamość     | Cookie sesji `aurora_session` i `X-CSRF-Token` (użytkownik) albo klucz partnera w `Authorization: Bearer` lub `X-API-Key` (serwer partnera).                                                                                                                                |
-| Dozwolone role lub uprawnienia | Klient, recepcjonista, administrator; partner z zakresem `reservations:create`.                                                                                                                                                                                             |
-| Ograniczenia dostępu do zasobu | Właściciela ustala serwer: użytkownik z sesji albo partner z klucza; nie da się go podać w żądaniu. Cenę liczy serwer; `expectedTotalMinor` tylko potwierdza, że klient ją zaakceptował. Pola vouchera przyjmowane są wyłącznie od personelu i od partnera oznaczonego `D`. |
+| Element                        | Opis                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Grupa                          | ZT — zewnętrzny z tokenem                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| Metoda i ścieżka               | `POST /api/v1/reservations`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| Cel operacji i odbiorca        | Utworzenie rezerwacji pobytu. Odbiorca: klient w przeglądarce, recepcja dla gościa bez konta, serwer partnera D dla posiadacza vouchera.                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| Wymagany token i tożsamość     | Cookie sesji `aurora_session` i `X-CSRF-Token` (użytkownik) albo klucz partnera w `Authorization: Bearer` lub `X-API-Key` (serwer partnera).                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| Dozwolone role lub uprawnienia | Klient, recepcjonista, administrator; partner z zakresem `reservations:create`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| Ograniczenia dostępu do zasobu | Wymagane są tylko cztery pola: `roomId`, `checkIn`, `checkOut` i `guestNames`. Liczbę gości serwer liczy z długości `guestNames`. Brakujący `contact` uzupełnia: klient dostaje dane ze swojego konta, a recepcja i partner pierwszą osobę z listy, bez e-maila i telefonu. Właściciela ustala serwer: użytkownik z sesji albo partner z klucza; nie da się go podać w żądaniu. Cenę liczy serwer; opcjonalne `expectedTotalMinor` tylko potwierdza, że klient zaakceptował pokazaną kwotę. Pola vouchera przyjmowane są wyłącznie od personelu i od partnera oznaczonego `D`. |
 
 Parametry i dane wejściowe:
 
-| Nazwa i miejsce                  | Typ i wymagalność                                        | Opis i reguły walidacji                                                                                                                                           |
-| -------------------------------- | -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Idempotency-Key` (nagłówek)     | string (8–128 znaków, wzorzec `^[A-Za-z0-9._:-]+$`); tak | Ten sam klucz i treść żądania zwracają wynik wcześniejszej rezerwacji. Użycie klucza z inną treścią zwraca 409. Klucze są przypisane do użytkownika lub partnera. |
-| `checkIn` (pole body)            | string (data RRRR-MM-DD); tak                            | Dzień przyjazdu.                                                                                                                                                  |
-| `checkOut` (pole body)           | string (data RRRR-MM-DD); tak                            | Dzień wyjazdu.                                                                                                                                                    |
-| `guests` (pole body)             | integer (1–30); tak                                      | Liczba gości.                                                                                                                                                     |
-| `roomId` (pole body)             | string (1–100 znaków); tak                               | Identyfikator pokoju.                                                                                                                                             |
-| `packageId` (pole body)          | string (1–100 znaków) lub null; nie                      | Identyfikator pakietu; może być pusty.                                                                                                                            |
-| `expectedTotalMinor` (pole body) | integer (0–1000000000); tak                              | Kwota zaakceptowana przez klienta, w groszach; serwer porównuje ją z własną wyceną.                                                                               |
-| `guest.name` (pole body)         | string (2–120 znaków); tak                               | Imię i nazwisko osoby kontaktowej.                                                                                                                                |
-| `guest.email` (pole body)        | string (e-mail, do 254 znaków); tak                      | E-mail osoby kontaktowej.                                                                                                                                         |
-| `guest.phone` (pole body)        | string (do 30 znaków, wzorzec `^[+\d\s()-]*$`); nie      | Telefon; może być pusty.                                                                                                                                          |
-| `guestNames` (pole body)         | lista: string (2–120 znaków); tak                        | Imiona i nazwiska wszystkich gości; tyle pozycji, ile `guests`.                                                                                                   |
-| `voucherReference` (pole body)   | string (1–200 znaków); nie                               | Numer vouchera z projektu D; tylko personel i partner D.                                                                                                          |
-| `hotelComponentId` (pole body)   | string (1–100 znaków); nie                               | Identyfikator hotelowej części vouchera.                                                                                                                          |
+| Nazwa i miejsce                  | Typ i wymagalność                                        | Opis i reguły walidacji                                                                                                                                                                                                                                                                                        |
+| -------------------------------- | -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Idempotency-Key` (nagłówek)     | string (8–128 znaków, wzorzec `^[A-Za-z0-9._:-]+$`); tak | Twój identyfikator tej próby rezerwacji, np. UUID. Przy ponowieniu (np. po zerwanym połączeniu) wyślij ten sam klucz i tę samą treść: dostaniesz pierwszy wynik zamiast drugiej rezerwacji. Ten sam klucz z inną treścią zwraca 409 IDEMPOTENCY_CONFLICT. Klucze są osobne dla każdego użytkownika i partnera. |
+| `roomId` (pole body)             | string (1–100 znaków); tak                               | Identyfikator pokoju z listy pokoi albo z wyszukiwania wolnych pokoi.                                                                                                                                                                                                                                          |
+| `checkIn` (pole body)            | string (data RRRR-MM-DD); tak                            | Dzień przyjazdu (RRRR-MM-DD); pokój jest zajęty od tej nocy.                                                                                                                                                                                                                                                   |
+| `checkOut` (pole body)           | string (data RRRR-MM-DD); tak                            | Dzień wyjazdu (RRRR-MM-DD); tej nocy pokój jest już wolny.                                                                                                                                                                                                                                                     |
+| `guestNames` (pole body)         | lista: string (2–120 znaków); tak                        | Imiona i nazwiska wszystkich osób, które zamieszkają w pokoju; od 1 do pojemności pokoju. Na tej podstawie serwer ustala liczbę gości.                                                                                                                                                                         |
+| `packageId` (pole body)          | string (1–100 znaków) lub null; nie                      | Identyfikator pakietu; pominięte albo null oznacza sam nocleg.                                                                                                                                                                                                                                                 |
+| `contact` (pole body)            | obiekt; nie                                              | Opcjonalnie: osoba kontaktowa. Każde z pól można pominąć; brakujące serwer uzupełni (patrz opis pól).                                                                                                                                                                                                          |
+| `contact.name` (pole body)       | string (2–120 znaków); nie                               | Imię i nazwisko osoby kontaktowej. Domyślnie: dla klienta imię i nazwisko z konta, dla recepcji i partnera pierwsza osoba z `guestNames`.                                                                                                                                                                      |
+| `contact.email` (pole body)      | string (e-mail, do 254 znaków); nie                      | E-mail osoby kontaktowej. Domyślnie: dla klienta e-mail konta, dla recepcji i partnera pusty.                                                                                                                                                                                                                  |
+| `contact.phone` (pole body)      | string (do 30 znaków, wzorzec `^[+\d\s()-]*$`); nie      | Telefon; cyfry, spacje, `+`, `-` i nawiasy. Domyślnie: dla klienta telefon z konta, dla recepcji i partnera pusty.                                                                                                                                                                                             |
+| `expectedTotalMinor` (pole body) | integer (co najmniej 0); nie                             | Opcjonalnie: kwota w groszach, którą klient widział i zaakceptował. Jeśli serwer wyliczy inną, zapis zostanie odrzucony z 409 PRICE_CHANGED. Pominięcie oznacza zgodę na cenę wyliczoną przez serwer.                                                                                                          |
+| `voucherReference` (pole body)   | string (1–200 znaków); nie                               | Numer vouchera z projektu D; tylko personel i partner D.                                                                                                                                                                                                                                                       |
+| `hotelComponentId` (pole body)   | string (1–100 znaków); nie                               | Identyfikator hotelowej części vouchera.                                                                                                                                                                                                                                                                       |
 
 Treść żądania: JSON, obiekt ReservationCreate; nieznane pola są odrzucane.
 
@@ -363,9 +363,10 @@ Odpowiedzi błędów:
 | 401      | `INVALID_API_KEY`                                                                      | Klucz partnera jest błędny albo wyłączony.                                                                                                       |
 | 403      | `SCOPE_REQUIRED`                                                                       | Klucz partnera nie ma zakresu `reservations:create`.                                                                                             |
 | 409      | `ROOM_UNAVAILABLE`                                                                     | Pokój jest zajęty w wybranym terminie.                                                                                                           |
-| 409      | `PRICE_CHANGED`                                                                        | Podana kwota różni się od wyceny serwera; w `fields` jest aktualna cena.                                                                         |
+| 409      | `PRICE_CHANGED`                                                                        | Podano `expectedTotalMinor`, a kwota różni się od wyceny serwera; w `fields` jest aktualna cena.                                                 |
 | 409      | `IDEMPOTENCY_CONFLICT`                                                                 | Ten sam `Idempotency-Key` użyty z inną treścią żądania.                                                                                          |
-| 400      | `CAPACITY_EXCEEDED`                                                                    | Liczba gości większa niż pojemność pokoju.                                                                                                       |
+| 400      | `CAPACITY_EXCEEDED`                                                                    | Na liście `guestNames` jest więcej osób, niż mieści pokój.                                                                                       |
+| 400      | `VALIDATION_ERROR`                                                                     | Brak wymaganego pola, pusta lista `guestNames`, nieznane pole (np. stare `guests` albo `guest`) albo zły format daty.                            |
 | 400      | `DATES_INVALID`, `DATE_IN_PAST`                                                        | Błędna kolejność dat, pobyt dłuższy niż 90 nocy albo przyjazd w przeszłości.                                                                     |
 | 404      | `ROOM_NOT_FOUND`, `PACKAGE_NOT_FOUND`                                                  | Pokój lub pakiet nie istnieje albo jest wycofany z oferty.                                                                                       |
 | 403      | `VOUCHER_FORBIDDEN`                                                                    | Pola vouchera przekazał klient albo partner inny niż D.                                                                                          |
@@ -389,8 +390,8 @@ Parametry i dane wejściowe:
 
 | Nazwa i miejsce    | Typ i wymagalność                                                | Opis i reguły walidacji                                                             |
 | ------------------ | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `page` (query)     | integer (co najmniej 1, domyślnie 1); nie                        | Numer strony wyników.                                                               |
-| `pageSize` (query) | integer (1–100, domyślnie 20); nie                               | Liczba wyników na stronie.                                                          |
+| `page` (query)     | integer (co najmniej 1, domyślnie 1); nie                        | Numer strony, od 1.                                                                 |
+| `pageSize` (query) | integer (1–100, domyślnie 20); nie                               | Liczba pozycji na stronie, 1–100. Domyślnie 20.                                     |
 | `status` (query)   | string: `confirmed`, `checked_in`, `completed`, `cancelled`; nie | Tylko rezerwacje w tym stanie.                                                      |
 | `date` (query)     | string (data RRRR-MM-DD); nie                                    | Tylko pobyty obejmujące wskazany dzień, od dnia przyjazdu do dnia wyjazdu włącznie. |
 | `search` (query)   | string (do 100 znaków); nie                                      | Fragment numeru rezerwacji albo imienia i nazwiska osoby kontaktowej.               |
@@ -440,28 +441,27 @@ Odpowiedzi błędów:
 | 404      | `RESERVATION_NOT_FOUND` | Rezerwacja nie istnieje albo należy do innego klienta lub partnera.        |
 | —        | błędy wspólne           | 400 `VALIDATION_ERROR`; 403 `PASSWORD_CHANGE_REQUIRED`; 429 `RATE_LIMITED` |
 
-### ZT-08 — Zmień daty i liczbę gości
+### ZT-08 — Zmień termin pobytu lub listę gości
 
-| Element                        | Opis                                                                                                                                                                                                                             |
-| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Grupa                          | ZT — zewnętrzny z tokenem                                                                                                                                                                                                        |
-| Metoda i ścieżka               | `PATCH /api/v1/reservations/{id}`                                                                                                                                                                                                |
-| Cel operacji i odbiorca        | Zmiana dat i liczby gości. Odbiorca: właściciel rezerwacji przed dniem przyjazdu, recepcja i administrator także później.                                                                                                        |
-| Wymagany token i tożsamość     | Cookie sesji `aurora_session` i `X-CSRF-Token` (użytkownik) albo klucz partnera w `Authorization: Bearer` lub `X-API-Key` (serwer partnera).                                                                                     |
-| Dozwolone role lub uprawnienia | Klient, recepcjonista, administrator; partner z zakresem `reservations:update`.                                                                                                                                                  |
-| Ograniczenia dostępu do zasobu | Tylko własna rezerwacja (personel: każda) w stanie „potwierdzona”. Klient i partner mogą ją zmienić wyłącznie przed dniem przyjazdu. Nie da się zmienić pokoju, pakietu, statusu, właściciela ani ceny: takie pola są odrzucane. |
+| Element                        | Opis                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Grupa                          | ZT — zewnętrzny z tokenem                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| Metoda i ścieżka               | `PATCH /api/v1/reservations/{id}`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| Cel operacji i odbiorca        | Zmiana dat pobytu lub składu gości. Odbiorca: właściciel rezerwacji przed dniem przyjazdu, recepcja i administrator także później.                                                                                                                                                                                                                                                                                                                                                                                                             |
+| Wymagany token i tożsamość     | Cookie sesji `aurora_session` i `X-CSRF-Token` (użytkownik) albo klucz partnera w `Authorization: Bearer` lub `X-API-Key` (serwer partnera).                                                                                                                                                                                                                                                                                                                                                                                                   |
+| Dozwolone role lub uprawnienia | Klient, recepcjonista, administrator; partner z zakresem `reservations:update`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| Ograniczenia dostępu do zasobu | Wysyła się tylko to, co się zmienia: same daty, sam `checkOut` (przedłużenie) albo nową listę `guestNames` (zmiana liczby osób). Pominięte pola zostają bez zmian; pusty obiekt jest odrzucany. `expectedVersion` i `expectedTotalMinor` są opcjonalnymi zabezpieczeniami przed nadpisaniem cudzej zmiany i nieuzgodnioną ceną. Tylko własna rezerwacja (personel: każda) w stanie „potwierdzona”; klient i partner wyłącznie przed dniem przyjazdu. Pokoju, pakietu, statusu, właściciela i ceny nie da się zmienić: takie pola są odrzucane. |
 
 Parametry i dane wejściowe:
 
-| Nazwa i miejsce                  | Typ i wymagalność                 | Opis i reguły walidacji                                                                                   |
-| -------------------------------- | --------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `id` (ścieżka)                   | string (1–100 znaków); tak        | Identyfikator zasobu z odpowiedzi tworzenia albo z listy.                                                 |
-| `checkIn` (pole body)            | string (data RRRR-MM-DD); tak     | Dzień przyjazdu.                                                                                          |
-| `checkOut` (pole body)           | string (data RRRR-MM-DD); tak     | Dzień wyjazdu.                                                                                            |
-| `guests` (pole body)             | integer (1–30); tak               | Liczba gości.                                                                                             |
-| `expectedVersion` (pole body)    | integer (co najmniej 1); tak      | Wersja rezerwacji, którą widział klient; chroni przed nadpisaniem cudzej zmiany.                          |
-| `expectedTotalMinor` (pole body) | integer (co najmniej 0); tak      | Kwota zaakceptowana przez klienta, w groszach; serwer porównuje ją z własną wyceną. Kwota w groszach PLN. |
-| `guestNames` (pole body)         | lista: string (2–120 znaków); nie | Nowa lista gości; potrzebna przy zmianie liczby osób.                                                     |
+| Nazwa i miejsce                  | Typ i wymagalność                 | Opis i reguły walidacji                                                                                                                                                                               |
+| -------------------------------- | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id` (ścieżka)                   | string (1–100 znaków); tak        | Identyfikator zasobu z odpowiedzi tworzenia albo z listy.                                                                                                                                             |
+| `checkIn` (pole body)            | string (data RRRR-MM-DD); nie     | Nowy dzień przyjazdu; pominięty zostaje bez zmian.                                                                                                                                                    |
+| `checkOut` (pole body)           | string (data RRRR-MM-DD); nie     | Nowy dzień wyjazdu; pominięty zostaje bez zmian.                                                                                                                                                      |
+| `guestNames` (pole body)         | lista: string (2–120 znaków); nie | Nowa, pełna lista gości. Dłuższa lub krótsza lista zmienia liczbę osób; pominięta zostaje bez zmian.                                                                                                  |
+| `expectedVersion` (pole body)    | integer (co najmniej 1); nie      | Opcjonalnie: numer `version` rezerwacji, którą widział klient. Jeśli w międzyczasie ktoś ją zmienił, serwer odrzuci zapis z 409 VERSION_CONFLICT zamiast nadpisać cudzą zmianę.                       |
+| `expectedTotalMinor` (pole body) | integer (co najmniej 0); nie      | Opcjonalnie: kwota w groszach, którą klient widział i zaakceptował. Jeśli serwer wyliczy inną, zapis zostanie odrzucony z 409 PRICE_CHANGED. Pominięcie oznacza zgodę na cenę wyliczoną przez serwer. |
 
 Treść żądania: JSON, obiekt ReservationPatch; nieznane pola są odrzucane.
 
@@ -478,12 +478,13 @@ Odpowiedzi błędów:
 | 404      | `RESERVATION_NOT_FOUND`                       | Rezerwacja nie istnieje albo należy do kogoś innego.                                                                    |
 | 409      | `INVALID_STATUS`                              | Rezerwacja nie jest w stanie „potwierdzona”.                                                                            |
 | 409      | `ARRIVAL_STARTED`                             | Klient lub partner próbuje zmiany w dniu przyjazdu albo później.                                                        |
-| 409      | `VERSION_CONFLICT`                            | `expectedVersion` jest nieaktualne: ktoś zmienił rezerwację wcześniej.                                                  |
-| 409      | `PRICE_CHANGED`                               | Podana kwota różni się od nowej wyceny serwera.                                                                         |
+| 409      | `VERSION_CONFLICT`                            | Podane `expectedVersion` jest nieaktualne: ktoś zmienił rezerwację wcześniej.                                           |
+| 409      | `PRICE_CHANGED`                               | Podane `expectedTotalMinor` różni się od nowej wyceny serwera.                                                          |
 | 409      | `ROOM_UNAVAILABLE`                            | Pokój jest zajęty w nowym terminie.                                                                                     |
-| 409      | `ACTIVE_PARTNER_SERVICES`                     | Pobyt ma aktywne lub niepewne usługi A/B; trzeba je najpierw anulować albo wyjaśnić.                                    |
-| 409      | `GUEST_ASSIGNED_TO_SERVICE`                   | Zmniejszenie liczby gości usunęłoby osobę przypisaną do usługi pakietu.                                                 |
-| 400      | `CAPACITY_EXCEEDED`, `GUEST_NAMES_INVALID`    | Za dużo gości albo lista nazwisk niezgodna z liczbą gości.                                                              |
+| 409      | `ACTIVE_PARTNER_SERVICES`                     | Zmiana dat albo nazwiska gościa, który ma aktywną lub niepewną usługę A/B; trzeba ją najpierw anulować albo wyjaśnić.   |
+| 409      | `GUEST_ASSIGNED_TO_SERVICE`                   | Skrócenie listy gości usunęłoby osobę przypisaną do usługi pakietu.                                                     |
+| 400      | `CAPACITY_EXCEEDED`                           | Nowa lista gości jest dłuższa, niż mieści pokój.                                                                        |
+| 400      | `VALIDATION_ERROR`                            | Pusty obiekt (nic do zmiany), nieznane pole albo zły format daty.                                                       |
 | 409      | `VOUCHER_INVALID`, `VOUCHER_OUTSIDE_VALIDITY` | D nie potwierdził vouchera dla nowych dat.                                                                              |
 | 503      | `PARTNER_UNAVAILABLE`, `PARTNER_TIMEOUT`      | D nie odpowiada przy pobycie z voucherem; dane pozostają bez zmian.                                                     |
 | —        | błędy wspólne                                 | 400 `VALIDATION_ERROR`, 400 `INVALID_JSON`, 413 `PAYLOAD_TOO_LARGE`; 403 `PASSWORD_CHANGE_REQUIRED`; 429 `RATE_LIMITED` |
@@ -624,25 +625,28 @@ Odpowiedzi błędów:
 | 409      | `INVALID_STATUS`        | Goście nie zostali jeszcze zameldowani albo pobyt jest anulowany.                    |
 | —        | błędy wspólne           | 400 `VALIDATION_ERROR`; 403 `PASSWORD_CHANGE_REQUIRED`; 429 `RATE_LIMITED`           |
 
-### ZT-13 — Popraw listę gości i dane kontaktowe
+### ZT-13 — Popraw dane gości lub kontakt
 
-| Element                        | Opis                                                                                                                             |
-| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
-| Grupa                          | ZT — zewnętrzny z tokenem                                                                                                        |
-| Metoda i ścieżka               | `PATCH /api/v1/reservations/{id}/guests`                                                                                         |
-| Cel operacji i odbiorca        | Poprawa listy gości i danych kontaktowych. Odbiorca: recepcja.                                                                   |
-| Wymagany token i tożsamość     | Cookie sesji `aurora_session` i nagłówek `X-CSRF-Token`; reprezentuje zalogowanego pracownika.                                   |
-| Dozwolone role lub uprawnienia | Recepcjonista, administrator.                                                                                                    |
-| Ograniczenia dostępu do zasobu | Rezerwacja w stanie „potwierdzona” lub „zameldowana”. Nie można zmienić imienia i nazwiska gościa, który ma trwającą usługę A/B. |
+| Element                        | Opis                                                                                                                                                                                                                                                                                                        |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Grupa                          | ZT — zewnętrzny z tokenem                                                                                                                                                                                                                                                                                   |
+| Metoda i ścieżka               | `PATCH /api/v1/reservations/{id}/guests`                                                                                                                                                                                                                                                                    |
+| Cel operacji i odbiorca        | Poprawa pisowni imion i nazwisk gości lub danych kontaktowych bez zmiany liczby osób. Odbiorca: recepcja.                                                                                                                                                                                                   |
+| Wymagany token i tożsamość     | Cookie sesji `aurora_session` i nagłówek `X-CSRF-Token`; reprezentuje zalogowanego pracownika.                                                                                                                                                                                                              |
+| Dozwolone role lub uprawnienia | Recepcjonista, administrator.                                                                                                                                                                                                                                                                               |
+| Ograniczenia dostępu do zasobu | Rezerwacja w stanie „potwierdzona” lub „zameldowana”. Wystarczy podać to, co się zmienia: samo `contact` (np. tylko telefon) albo samo `guestNames`. Liczba nazwisk musi zostać taka sama; liczbę gości zmienia się przez ZT-08. Nie można zmienić imienia i nazwiska gościa, który ma trwającą usługę A/B. |
 
 Parametry i dane wejściowe:
 
-| Nazwa i miejsce               | Typ i wymagalność                 | Opis i reguły walidacji                                                                         |
-| ----------------------------- | --------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `id` (ścieżka)                | string (1–100 znaków); tak        | Identyfikator zasobu z odpowiedzi tworzenia albo z listy.                                       |
-| `expectedVersion` (pole body) | integer (co najmniej 1); tak      | Wersja rezerwacji, którą widział klient; chroni przed nadpisaniem cudzej zmiany.                |
-| `guestNames` (pole body)      | lista: string (2–120 znaków); tak | Imiona i nazwiska wszystkich gości; tyle pozycji, ile `guests`.                                 |
-| `guest` (pole body)           | obiekt Guest; nie                 | Nowe dane osoby kontaktowej; pominięcie zostawia dotychczasowe. Pola: `name`, `email`, `phone`. |
+| Nazwa i miejsce               | Typ i wymagalność                                   | Opis i reguły walidacji                                                                                                                                                         |
+| ----------------------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id` (ścieżka)                | string (1–100 znaków); tak                          | Identyfikator zasobu z odpowiedzi tworzenia albo z listy.                                                                                                                       |
+| `guestNames` (pole body)      | lista: string (2–120 znaków); nie                   | Poprawione imiona i nazwiska; tyle samo pozycji, ile gości ma rezerwacja.                                                                                                       |
+| `contact` (pole body)         | obiekt; nie                                         | Poprawione dane kontaktowe; wystarczy podać zmieniane pole, np. sam `phone`.                                                                                                    |
+| `contact.name` (pole body)    | string (2–120 znaków); nie                          | Imię i nazwisko osoby kontaktowej. Domyślnie: dla klienta imię i nazwisko z konta, dla recepcji i partnera pierwsza osoba z `guestNames`.                                       |
+| `contact.email` (pole body)   | string (e-mail, do 254 znaków); nie                 | E-mail osoby kontaktowej. Domyślnie: dla klienta e-mail konta, dla recepcji i partnera pusty.                                                                                   |
+| `contact.phone` (pole body)   | string (do 30 znaków, wzorzec `^[+\d\s()-]*$`); nie | Telefon; cyfry, spacje, `+`, `-` i nawiasy. Domyślnie: dla klienta telefon z konta, dla recepcji i partnera pusty.                                                              |
+| `expectedVersion` (pole body) | integer (co najmniej 1); nie                        | Opcjonalnie: numer `version` rezerwacji, którą widział klient. Jeśli w międzyczasie ktoś ją zmienił, serwer odrzuci zapis z 409 VERSION_CONFLICT zamiast nadpisać cudzą zmianę. |
 
 Treść żądania: JSON, obiekt ReservationGuestsPatch; nieznane pola są odrzucane.
 
@@ -657,8 +661,9 @@ Odpowiedzi błędów:
 | 403      | `FORBIDDEN`               | Zalogowany klient albo klucz partnera: operacja tylko dla personelu.                                                    |
 | 404      | `RESERVATION_NOT_FOUND`   | Rezerwacja nie istnieje.                                                                                                |
 | 409      | `INVALID_STATUS`          | Pobyt jest zakończony albo anulowany.                                                                                   |
-| 409      | `VERSION_CONFLICT`        | `expectedVersion` jest nieaktualne.                                                                                     |
-| 400      | `GUEST_NAMES_INVALID`     | Liczba nazwisk różni się od liczby gości.                                                                               |
+| 409      | `VERSION_CONFLICT`        | Podane `expectedVersion` jest nieaktualne.                                                                              |
+| 400      | `GUEST_NAMES_INVALID`     | Liczba nazwisk różni się od liczby gości; liczbę gości zmienia się przy zmianie pobytu.                                 |
+| 400      | `VALIDATION_ERROR`        | Ani `guestNames`, ani `contact`, albo nieznane pole, np. stare `guest`.                                                 |
 | 409      | `ACTIVE_PARTNER_SERVICES` | Zmiana nazwiska gościa z trwającą usługą A/B.                                                                           |
 | —        | błędy wspólne             | 400 `VALIDATION_ERROR`, 400 `INVALID_JSON`, 413 `PAYLOAD_TOO_LARGE`; 403 `PASSWORD_CHANGE_REQUIRED`; 429 `RATE_LIMITED` |
 
@@ -915,21 +920,21 @@ Odpowiedzi błędów:
 
 ### ZT-21 — Pokaż wszystkie pokoje, także wycofane
 
-| Element                        | Opis                                                                        |
-| ------------------------------ | --------------------------------------------------------------------------- |
-| Grupa                          | ZT — zewnętrzny z tokenem                                                   |
-| Metoda i ścieżka               | `GET /api/v1/admin/rooms`                                                   |
-| Cel operacji i odbiorca        | Lista wszystkich pokoi, także wycofanych z oferty. Odbiorca: administrator. |
-| Wymagany token i tożsamość     | Cookie sesji `aurora_session`; reprezentuje zalogowanego administratora.    |
-| Dozwolone role lub uprawnienia | Wyłącznie administrator.                                                    |
-| Ograniczenia dostępu do zasobu | Brak ograniczeń zasobu: jeden hotel.                                        |
+| Element                        | Opis                                                                                        |
+| ------------------------------ | ------------------------------------------------------------------------------------------- |
+| Grupa                          | ZT — zewnętrzny z tokenem                                                                   |
+| Metoda i ścieżka               | `GET /api/v1/admin/rooms`                                                                   |
+| Cel operacji i odbiorca        | Lista wszystkich pokoi, także wycofanych z oferty. Odbiorca: administrator.                 |
+| Wymagany token i tożsamość     | Cookie sesji `aurora_session`; reprezentuje zalogowanego administratora.                    |
+| Dozwolone role lub uprawnienia | Wyłącznie administrator.                                                                    |
+| Ograniczenia dostępu do zasobu | Brak ograniczeń zasobu: jeden hotel. Domyślnie cała lista (do 100 pokoi) na jednej stronie. |
 
 Parametry i dane wejściowe:
 
-| Nazwa i miejsce    | Typ i wymagalność                         | Opis i reguły walidacji    |
-| ------------------ | ----------------------------------------- | -------------------------- |
-| `page` (query)     | integer (co najmniej 1, domyślnie 1); nie | Numer strony wyników.      |
-| `pageSize` (query) | integer (1–100, domyślnie 20); nie        | Liczba wyników na stronie. |
+| Nazwa i miejsce    | Typ i wymagalność                         | Opis i reguły walidacji                                                              |
+| ------------------ | ----------------------------------------- | ------------------------------------------------------------------------------------ |
+| `page` (query)     | integer (co najmniej 1, domyślnie 1); nie | Numer strony, od 1.                                                                  |
+| `pageSize` (query) | integer (1–100, domyślnie 100); nie       | Liczba pozycji na stronie, 1–100. Domyślnie 100, czyli cały hotel na jednej stronie. |
 
 Treść żądania: Brak treści.
 
@@ -945,14 +950,14 @@ Odpowiedzi błędów:
 
 ### ZT-22 — Dodaj pokój
 
-| Element                        | Opis                                                                                               |
-| ------------------------------ | -------------------------------------------------------------------------------------------------- |
-| Grupa                          | ZT — zewnętrzny z tokenem                                                                          |
-| Metoda i ścieżka               | `POST /api/v1/admin/rooms`                                                                         |
-| Cel operacji i odbiorca        | Dodanie pokoju. Odbiorca: administrator.                                                           |
-| Wymagany token i tożsamość     | Cookie sesji `aurora_session` i nagłówek `X-CSRF-Token`; reprezentuje zalogowanego administratora. |
-| Dozwolone role lub uprawnienia | Wyłącznie administrator.                                                                           |
-| Ograniczenia dostępu do zasobu | Numer pokoju musi być unikalny.                                                                    |
+| Element                        | Opis                                                                                                                                                            |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Grupa                          | ZT — zewnętrzny z tokenem                                                                                                                                       |
+| Metoda i ścieżka               | `POST /api/v1/admin/rooms`                                                                                                                                      |
+| Cel operacji i odbiorca        | Dodanie pokoju. Odbiorca: administrator.                                                                                                                        |
+| Wymagany token i tożsamość     | Cookie sesji `aurora_session` i nagłówek `X-CSRF-Token`; reprezentuje zalogowanego administratora.                                                              |
+| Dozwolone role lub uprawnienia | Wyłącznie administrator.                                                                                                                                        |
+| Ograniczenia dostępu do zasobu | Numer pokoju musi być unikalny. Hotel może mieć najwyżej 100 pokoi, licząc także wycofane z oferty; po osiągnięciu limitu zmienia się dane istniejącego pokoju. |
 
 Parametry i dane wejściowe:
 
@@ -972,13 +977,14 @@ Odpowiedź poprawna: 201 — obiekt [Room](#room).
 
 Odpowiedzi błędów:
 
-| Kod HTTP | Kod błędu           | Warunek wystąpienia                                                                                                     |
-| -------- | ------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| 401      | `AUTH_REQUIRED`     | Brak cookie sesji i tokenu CSRF albo sesja jest anonimowa: nikt nie jest zalogowany.                                    |
-| 403      | `CSRF_INVALID`      | Żądanie z sesją przeglądarki bez zgodnego tokenu CSRF.                                                                  |
-| 403      | `FORBIDDEN`         | Zalogowany klient lub recepcjonista albo klucz partnera: operacja tylko dla administratora.                             |
-| 409      | `ROOM_NUMBER_TAKEN` | Pokój o takim numerze już istnieje.                                                                                     |
-| —        | błędy wspólne       | 400 `VALIDATION_ERROR`, 400 `INVALID_JSON`, 413 `PAYLOAD_TOO_LARGE`; 403 `PASSWORD_CHANGE_REQUIRED`; 429 `RATE_LIMITED` |
+| Kod HTTP | Kod błędu            | Warunek wystąpienia                                                                                                     |
+| -------- | -------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| 401      | `AUTH_REQUIRED`      | Brak cookie sesji i tokenu CSRF albo sesja jest anonimowa: nikt nie jest zalogowany.                                    |
+| 403      | `CSRF_INVALID`       | Żądanie z sesją przeglądarki bez zgodnego tokenu CSRF.                                                                  |
+| 403      | `FORBIDDEN`          | Zalogowany klient lub recepcjonista albo klucz partnera: operacja tylko dla administratora.                             |
+| 409      | `ROOM_NUMBER_TAKEN`  | Pokój o takim numerze już istnieje.                                                                                     |
+| 409      | `ROOM_LIMIT_REACHED` | Hotel ma już 100 pokoi.                                                                                                 |
+| —        | błędy wspólne        | 400 `VALIDATION_ERROR`, 400 `INVALID_JSON`, 413 `PAYLOAD_TOO_LARGE`; 403 `PASSWORD_CHANGE_REQUIRED`; 429 `RATE_LIMITED` |
 
 ### ZT-23 — Zmień dane pokoju
 
@@ -1033,10 +1039,10 @@ Odpowiedzi błędów:
 
 Parametry i dane wejściowe:
 
-| Nazwa i miejsce    | Typ i wymagalność                         | Opis i reguły walidacji    |
-| ------------------ | ----------------------------------------- | -------------------------- |
-| `page` (query)     | integer (co najmniej 1, domyślnie 1); nie | Numer strony wyników.      |
-| `pageSize` (query) | integer (1–100, domyślnie 20); nie        | Liczba wyników na stronie. |
+| Nazwa i miejsce    | Typ i wymagalność                         | Opis i reguły walidacji                         |
+| ------------------ | ----------------------------------------- | ----------------------------------------------- |
+| `page` (query)     | integer (co najmniej 1, domyślnie 1); nie | Numer strony, od 1.                             |
+| `pageSize` (query) | integer (1–100, domyślnie 20); nie        | Liczba pozycji na stronie, 1–100. Domyślnie 20. |
 
 Treść żądania: Brak treści.
 
@@ -1133,10 +1139,10 @@ Odpowiedzi błędów:
 
 Parametry i dane wejściowe:
 
-| Nazwa i miejsce    | Typ i wymagalność                         | Opis i reguły walidacji    |
-| ------------------ | ----------------------------------------- | -------------------------- |
-| `page` (query)     | integer (co najmniej 1, domyślnie 1); nie | Numer strony wyników.      |
-| `pageSize` (query) | integer (1–100, domyślnie 20); nie        | Liczba wyników na stronie. |
+| Nazwa i miejsce    | Typ i wymagalność                         | Opis i reguły walidacji                         |
+| ------------------ | ----------------------------------------- | ----------------------------------------------- |
+| `page` (query)     | integer (co najmniej 1, domyślnie 1); nie | Numer strony, od 1.                             |
+| `pageSize` (query) | integer (1–100, domyślnie 20); nie        | Liczba pozycji na stronie, 1–100. Domyślnie 20. |
 
 Treść żądania: Brak treści.
 
@@ -1325,15 +1331,15 @@ Odpowiedzi błędów:
 
 Parametry i dane wejściowe:
 
-| Nazwa i miejsce    | Typ i wymagalność                         | Opis i reguły walidacji          |
-| ------------------ | ----------------------------------------- | -------------------------------- |
-| `page` (query)     | integer (co najmniej 1, domyślnie 1); nie | Numer strony wyników.            |
-| `pageSize` (query) | integer (1–100, domyślnie 20); nie        | Liczba wyników na stronie.       |
-| `action` (query)   | string (do 150 znaków); nie               | Dokładna nazwa operacji.         |
-| `entityId` (query) | string (do 150 znaków); nie               | Identyfikator obiektu.           |
-| `actorId` (query)  | string (do 150 znaków); nie               | Identyfikator autora operacji.   |
-| `from` (query)     | string (data i czas ISO 8601); nie        | Wpisy nie starsze niż ta chwila. |
-| `to` (query)       | string (data i czas ISO 8601); nie        | Wpisy nie nowsze niż ta chwila.  |
+| Nazwa i miejsce    | Typ i wymagalność                         | Opis i reguły walidacji                         |
+| ------------------ | ----------------------------------------- | ----------------------------------------------- |
+| `page` (query)     | integer (co najmniej 1, domyślnie 1); nie | Numer strony, od 1.                             |
+| `pageSize` (query) | integer (1–100, domyślnie 20); nie        | Liczba pozycji na stronie, 1–100. Domyślnie 20. |
+| `action` (query)   | string (do 150 znaków); nie               | Dokładna nazwa operacji.                        |
+| `entityId` (query) | string (do 150 znaków); nie               | Identyfikator obiektu.                          |
+| `actorId` (query)  | string (do 150 znaków); nie               | Identyfikator autora operacji.                  |
+| `from` (query)     | string (data i czas ISO 8601); nie        | Wpisy nie starsze niż ta chwila.                |
+| `to` (query)       | string (data i czas ISO 8601); nie        | Wpisy nie nowsze niż ta chwila.                 |
 
 Treść żądania: Brak treści.
 
@@ -1361,10 +1367,10 @@ Odpowiedzi błędów:
 
 Parametry i dane wejściowe:
 
-| Nazwa i miejsce    | Typ i wymagalność                         | Opis i reguły walidacji    |
-| ------------------ | ----------------------------------------- | -------------------------- |
-| `page` (query)     | integer (co najmniej 1, domyślnie 1); nie | Numer strony wyników.      |
-| `pageSize` (query) | integer (1–100, domyślnie 20); nie        | Liczba wyników na stronie. |
+| Nazwa i miejsce    | Typ i wymagalność                         | Opis i reguły walidacji                         |
+| ------------------ | ----------------------------------------- | ----------------------------------------------- |
+| `page` (query)     | integer (co najmniej 1, domyślnie 1); nie | Numer strony, od 1.                             |
+| `pageSize` (query) | integer (1–100, domyślnie 20); nie        | Liczba pozycji na stronie, 1–100. Domyślnie 20. |
 
 Treść żądania: Brak treści.
 
@@ -1492,11 +1498,11 @@ Odpowiedzi błędów:
 
 Parametry i dane wejściowe:
 
-| Nazwa i miejsce     | Typ i wymagalność                         | Opis i reguły walidacji    |
-| ------------------- | ----------------------------------------- | -------------------------- |
-| `partner` (ścieżka) | string: `A`, `B`; tak                     | Oznaczenie partnera.       |
-| `page` (query)      | integer (co najmniej 1, domyślnie 1); nie | Numer strony wyników.      |
-| `pageSize` (query)  | integer (1–100, domyślnie 20); nie        | Liczba wyników na stronie. |
+| Nazwa i miejsce     | Typ i wymagalność                         | Opis i reguły walidacji                         |
+| ------------------- | ----------------------------------------- | ----------------------------------------------- |
+| `partner` (ścieżka) | string: `A`, `B`; tak                     | Oznaczenie partnera.                            |
+| `page` (query)      | integer (co najmniej 1, domyślnie 1); nie | Numer strony, od 1.                             |
+| `pageSize` (query)  | integer (1–100, domyślnie 20); nie        | Liczba pozycji na stronie, 1–100. Domyślnie 20. |
 
 Treść żądania: Brak treści.
 
@@ -1524,10 +1530,10 @@ Odpowiedzi błędów:
 
 Parametry i dane wejściowe:
 
-| Nazwa i miejsce    | Typ i wymagalność                         | Opis i reguły walidacji    |
-| ------------------ | ----------------------------------------- | -------------------------- |
-| `page` (query)     | integer (co najmniej 1, domyślnie 1); nie | Numer strony wyników.      |
-| `pageSize` (query) | integer (1–100, domyślnie 20); nie        | Liczba wyników na stronie. |
+| Nazwa i miejsce    | Typ i wymagalność                         | Opis i reguły walidacji                         |
+| ------------------ | ----------------------------------------- | ----------------------------------------------- |
+| `page` (query)     | integer (co najmniej 1, domyślnie 1); nie | Numer strony, od 1.                             |
+| `pageSize` (query) | integer (1–100, domyślnie 20); nie        | Liczba pozycji na stronie, 1–100. Domyślnie 20. |
 
 Treść żądania: Brak treści.
 
@@ -1757,21 +1763,21 @@ Odpowiedzi błędów:
 
 ### ZP-05 — Pokaż pokoje w ofercie
 
-| Element                        | Opis                                                                                                                                             |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Grupa                          | ZP — zewnętrzny bez tokenu                                                                                                                       |
-| Metoda i ścieżka               | `GET /api/v1/rooms`                                                                                                                              |
-| Cel operacji i odbiorca        | Lista pokoi w ofercie. Odbiorca: gość i klient w przeglądarce oraz serwer partnera (D).                                                          |
-| Wymagany token i tożsamość     | Brak tokenu. Opcjonalnie klucz partnera (`Authorization: Bearer` albo `X-API-Key`), który reprezentuje serwer partnera.                          |
-| Dozwolone role lub uprawnienia | Każdy, bez logowania. Klucz partnera, jeśli został podany, musi mieć zakres `catalog:read`.                                                      |
-| Ograniczenia dostępu do zasobu | Tylko aktywne pokoje; brak danych o rezerwacjach i gościach. Jeśli żądanie zawiera klucz API, musi on być poprawny i mieć zakres `catalog:read`. |
+| Element                        | Opis                                                                                                                                                                                                                                   |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Grupa                          | ZP — zewnętrzny bez tokenu                                                                                                                                                                                                             |
+| Metoda i ścieżka               | `GET /api/v1/rooms`                                                                                                                                                                                                                    |
+| Cel operacji i odbiorca        | Lista pokoi w ofercie. Odbiorca: gość i klient w przeglądarce oraz serwer partnera (D).                                                                                                                                                |
+| Wymagany token i tożsamość     | Brak tokenu. Opcjonalnie klucz partnera (`Authorization: Bearer` albo `X-API-Key`), który reprezentuje serwer partnera.                                                                                                                |
+| Dozwolone role lub uprawnienia | Każdy, bez logowania. Klucz partnera, jeśli został podany, musi mieć zakres `catalog:read`.                                                                                                                                            |
+| Ograniczenia dostępu do zasobu | Tylko aktywne pokoje; brak danych o rezerwacjach i gościach. Hotel ma najwyżej 100 pokoi, więc domyślnie cała oferta mieści się na jednej stronie. Jeśli żądanie zawiera klucz API, musi on być poprawny i mieć zakres `catalog:read`. |
 
 Parametry i dane wejściowe:
 
-| Nazwa i miejsce    | Typ i wymagalność                         | Opis i reguły walidacji    |
-| ------------------ | ----------------------------------------- | -------------------------- |
-| `page` (query)     | integer (co najmniej 1, domyślnie 1); nie | Numer strony wyników.      |
-| `pageSize` (query) | integer (1–100, domyślnie 20); nie        | Liczba wyników na stronie. |
+| Nazwa i miejsce    | Typ i wymagalność                         | Opis i reguły walidacji                                                              |
+| ------------------ | ----------------------------------------- | ------------------------------------------------------------------------------------ |
+| `page` (query)     | integer (co najmniej 1, domyślnie 1); nie | Numer strony, od 1.                                                                  |
+| `pageSize` (query) | integer (1–100, domyślnie 100); nie       | Liczba pozycji na stronie, 1–100. Domyślnie 100, czyli cały hotel na jednej stronie. |
 
 Treść żądania: Brak treści.
 
@@ -1798,10 +1804,10 @@ Odpowiedzi błędów:
 
 Parametry i dane wejściowe:
 
-| Nazwa i miejsce    | Typ i wymagalność                         | Opis i reguły walidacji    |
-| ------------------ | ----------------------------------------- | -------------------------- |
-| `page` (query)     | integer (co najmniej 1, domyślnie 1); nie | Numer strony wyników.      |
-| `pageSize` (query) | integer (1–100, domyślnie 20); nie        | Liczba wyników na stronie. |
+| Nazwa i miejsce    | Typ i wymagalność                         | Opis i reguły walidacji                         |
+| ------------------ | ----------------------------------------- | ----------------------------------------------- |
+| `page` (query)     | integer (co najmniej 1, domyślnie 1); nie | Numer strony, od 1.                             |
+| `pageSize` (query) | integer (1–100, domyślnie 20); nie        | Liczba pozycji na stronie, 1–100. Domyślnie 20. |
 
 Treść żądania: Brak treści.
 
@@ -1817,25 +1823,25 @@ Odpowiedzi błędów:
 
 ### ZP-07 — Sprawdź wolne pokoje i cenę
 
-| Element                        | Opis                                                                                                                                            |
-| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| Grupa                          | ZP — zewnętrzny bez tokenu                                                                                                                      |
-| Metoda i ścieżka               | `GET /api/v1/availability`                                                                                                                      |
-| Cel operacji i odbiorca        | Wolne pokoje i wycena dla podanych dat i liczby gości. Odbiorca: gość i klient w przeglądarce oraz serwer partnera (D).                         |
-| Wymagany token i tożsamość     | Brak tokenu. Opcjonalnie klucz partnera (`Authorization: Bearer` albo `X-API-Key`), który reprezentuje serwer partnera.                         |
-| Dozwolone role lub uprawnienia | Każdy, bez logowania. Klucz partnera, jeśli został podany, musi mieć zakres `catalog:read`.                                                     |
-| Ograniczenia dostępu do zasobu | Odpowiedź pokazuje tylko pokoje wolne; nie ujawnia, kto zajmuje pozostałe. Jeśli żądanie zawiera klucz API, musi on mieć zakres `catalog:read`. |
+| Element                        | Opis                                                                                                                                                                                                                                      |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Grupa                          | ZP — zewnętrzny bez tokenu                                                                                                                                                                                                                |
+| Metoda i ścieżka               | `GET /api/v1/availability`                                                                                                                                                                                                                |
+| Cel operacji i odbiorca        | Wolne pokoje i wycena dla podanych dat i liczby gości. Odbiorca: gość i klient w przeglądarce oraz serwer partnera (D).                                                                                                                   |
+| Wymagany token i tożsamość     | Brak tokenu. Opcjonalnie klucz partnera (`Authorization: Bearer` albo `X-API-Key`), który reprezentuje serwer partnera.                                                                                                                   |
+| Dozwolone role lub uprawnienia | Każdy, bez logowania. Klucz partnera, jeśli został podany, musi mieć zakres `catalog:read`.                                                                                                                                               |
+| Ograniczenia dostępu do zasobu | Odpowiedź pokazuje tylko pokoje wolne, od najtańszego; nie ujawnia, kto zajmuje pozostałe. Wszystkie wolne pokoje mieszczą się na jednej stronie (domyślnie do 100). Jeśli żądanie zawiera klucz API, musi on mieć zakres `catalog:read`. |
 
 Parametry i dane wejściowe:
 
-| Nazwa i miejsce     | Typ i wymagalność                         | Opis i reguły walidacji                 |
-| ------------------- | ----------------------------------------- | --------------------------------------- |
-| `checkIn` (query)   | string (data RRRR-MM-DD); tak             | Dzień przyjazdu; nie w przeszłości.     |
-| `checkOut` (query)  | string (data RRRR-MM-DD); tak             | Dzień wyjazdu; późniejszy niż przyjazd. |
-| `guests` (query)    | integer (1–30); tak                       | Liczba gości.                           |
-| `packageId` (query) | string (1–100 znaków); nie                | Pakiet doliczany do wyceny.             |
-| `page` (query)      | integer (co najmniej 1, domyślnie 1); nie | Numer strony wyników.                   |
-| `pageSize` (query)  | integer (1–100, domyślnie 20); nie        | Liczba wyników na stronie.              |
+| Nazwa i miejsce     | Typ i wymagalność                         | Opis i reguły walidacji                                                              |
+| ------------------- | ----------------------------------------- | ------------------------------------------------------------------------------------ |
+| `checkIn` (query)   | string (data RRRR-MM-DD); tak             | Dzień przyjazdu; nie w przeszłości.                                                  |
+| `checkOut` (query)  | string (data RRRR-MM-DD); tak             | Dzień wyjazdu; późniejszy niż przyjazd.                                              |
+| `guests` (query)    | integer (1–30); tak                       | Liczba gości.                                                                        |
+| `packageId` (query) | string (1–100 znaków); nie                | Pakiet doliczany do wyceny.                                                          |
+| `page` (query)      | integer (co najmniej 1, domyślnie 1); nie | Numer strony, od 1.                                                                  |
+| `pageSize` (query)  | integer (1–100, domyślnie 100); nie       | Liczba pozycji na stronie, 1–100. Domyślnie 100, czyli cały hotel na jednej stronie. |
 
 Treść żądania: Brak treści.
 
@@ -1951,33 +1957,30 @@ Wszystkie pola obiektu [Room](#room) oraz dodatkowo:
 
 ### Reservation
 
-| Pole                | Typ                                                         | Znaczenie                                                             |
-| ------------------- | ----------------------------------------------------------- | --------------------------------------------------------------------- |
-| `id`                | string (1–100 znaków)                                       | Identyfikator obiektu                                                 |
-| `number`            | string                                                      | Numer rezerwacji do rozmowy z gościem, np. `AH-2026-1A2B3C4D`         |
-| `userId`            | string (1–100 znaków) lub null                              | Konto, które utworzyło rezerwację; puste dla partnera                 |
-| `partnerId`         | string (1–100 znaków) lub null                              | Oznaczenie partnera, który utworzył rezerwację; puste dla użytkownika |
-| `roomId`            | string (1–100 znaków)                                       | Identyfikator pokoju                                                  |
-| `packageId`         | string (1–100 znaków) lub null                              | Identyfikator pakietu; może być pusty                                 |
-| `room`              | obiekt Room                                                 | Dane pokoju                                                           |
-| `package`           | obiekt lub null                                             | Wybrany pakiet (`id`, `name`) albo null                               |
-| `checkIn`           | string (data RRRR-MM-DD)                                    | Dzień przyjazdu                                                       |
-| `checkOut`          | string (data RRRR-MM-DD)                                    | Dzień wyjazdu                                                         |
-| `guests`            | integer (1–30)                                              | Liczba gości                                                          |
-| `guest`             | obiekt Guest                                                | Osoba kontaktowa                                                      |
-| `guestNames`        | lista: string (2–120 znaków)                                | Imiona i nazwiska wszystkich gości; tyle pozycji, ile `guests`        |
-| `status`            | string: `confirmed`, `checked_in`, `completed`, `cancelled` | Stan pobytu                                                           |
-| `version`           | integer (co najmniej 1)                                     | Numer wersji; rośnie przy każdej zmianie                              |
-| `pricing`           | obiekt Pricing                                              | Wycena pobytu                                                         |
-| `nightlyRateMinor`  | integer (co najmniej 0)                                     | Cena za noc w groszach                                                |
-| `packagePriceMinor` | integer (co najmniej 0)                                     | Cena pakietu w groszach                                               |
-| `totalMinor`        | integer (co najmniej 0)                                     | Suma za pobyt w groszach                                              |
-| `fundingSource`     | string: `direct`, `voucher`                                 | Źródło finansowania ustalane przez serwer                             |
-| `hasVoucher`        | boolean                                                     | Czy pobyt ma przypisany voucher                                       |
-| `hotelComponentId`  | string (1–100 znaków) lub null                              | Identyfikator hotelowej części vouchera                               |
-| `items`             | lista: obiekt ReservationItem                               | Usługi pakietu skopiowane w chwili rezerwacji                         |
-| `createdAt`         | string (data i czas ISO 8601)                               | Czas utworzenia (UTC)                                                 |
-| `updatedAt`         | string (data i czas ISO 8601)                               | Czas ostatniej zmiany (UTC)                                           |
+| Pole               | Typ                                                         | Znaczenie                                                                                                       |
+| ------------------ | ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `id`               | string (1–100 znaków)                                       | Identyfikator obiektu                                                                                           |
+| `number`           | string                                                      | Numer rezerwacji do rozmowy z gościem, np. `AH-2026-1A2B3C4D`                                                   |
+| `userId`           | string (1–100 znaków) lub null                              | Konto, które utworzyło rezerwację; puste dla partnera                                                           |
+| `partnerId`        | string (1–100 znaków) lub null                              | Oznaczenie partnera, który utworzył rezerwację; puste dla użytkownika                                           |
+| `roomId`           | string (1–100 znaków)                                       | Identyfikator pokoju z listy pokoi albo z wyszukiwania wolnych pokoi                                            |
+| `packageId`        | string (1–100 znaków) lub null                              | Identyfikator pakietu; pominięte albo null oznacza sam nocleg                                                   |
+| `room`             | obiekt Room                                                 | Dane pokoju                                                                                                     |
+| `package`          | obiekt lub null                                             | Wybrany pakiet (`id`, `name`) albo null                                                                         |
+| `checkIn`          | string (data RRRR-MM-DD)                                    | Dzień przyjazdu (RRRR-MM-DD); pokój jest zajęty od tej nocy                                                     |
+| `checkOut`         | string (data RRRR-MM-DD)                                    | Dzień wyjazdu (RRRR-MM-DD); tej nocy pokój jest już wolny                                                       |
+| `guests`           | integer (1–30)                                              | Liczba gości; równa długości `guestNames`                                                                       |
+| `guestNames`       | lista: string (2–120 znaków)                                | Imiona i nazwiska wszystkich gości, w kolejności; `guestIndex` w usługach wskazuje pozycję na tej liście (od 0) |
+| `contact`          | obiekt Contact                                              | Osoba kontaktowa zapisana w rezerwacji                                                                          |
+| `status`           | string: `confirmed`, `checked_in`, `completed`, `cancelled` | Stan pobytu                                                                                                     |
+| `version`          | integer (co najmniej 1)                                     | Numer wersji; rośnie przy każdej zmianie                                                                        |
+| `pricing`          | obiekt Pricing                                              | Wycena pobytu                                                                                                   |
+| `fundingSource`    | string: `direct`, `voucher`                                 | Źródło finansowania ustalane przez serwer                                                                       |
+| `hasVoucher`       | boolean                                                     | Czy pobyt ma przypisany voucher                                                                                 |
+| `hotelComponentId` | string (1–100 znaków) lub null                              | Identyfikator hotelowej części vouchera                                                                         |
+| `items`            | lista: obiekt ReservationItem                               | Usługi pakietu skopiowane w chwili rezerwacji                                                                   |
+| `createdAt`        | string (data i czas ISO 8601)                               | Czas utworzenia (UTC)                                                                                           |
+| `updatedAt`        | string (data i czas ISO 8601)                               | Czas ostatniej zmiany (UTC)                                                                                     |
 
 ### Plan
 
@@ -2175,18 +2178,18 @@ Wszystkie pola obiektu [DemoVoucherCreate](#demovouchercreate) oraz dodatkowo:
 
 ### Pricing
 
-| Pole                | Typ                     | Znaczenie                |
-| ------------------- | ----------------------- | ------------------------ |
-| `nights`            | integer (co najmniej 1) | Liczba nocy              |
-| `nightlyRateMinor`  | integer (co najmniej 0) | Cena za noc w groszach   |
-| `packagePriceMinor` | integer (co najmniej 0) | Cena pakietu w groszach  |
-| `totalMinor`        | integer (co najmniej 0) | Suma za pobyt w groszach |
-| `currency`          | string: `PLN`           | Waluta                   |
+| Pole                | Typ                     | Znaczenie                                               |
+| ------------------- | ----------------------- | ------------------------------------------------------- |
+| `nights`            | integer (co najmniej 1) | Liczba nocy między przyjazdem a wyjazdem                |
+| `nightlyRateMinor`  | integer (co najmniej 0) | Cena za noc w groszach, zapamiętana w chwili rezerwacji |
+| `packagePriceMinor` | integer (co najmniej 0) | Cena pakietu w groszach; 0 bez pakietu                  |
+| `totalMinor`        | integer (co najmniej 0) | Do zapłaty w groszach: noce × cena za noc + pakiet      |
+| `currency`          | string: `PLN`           | Waluta                                                  |
 
-### Guest
+### Contact
 
-| Pole    | Typ                                            | Znaczenie                         |
-| ------- | ---------------------------------------------- | --------------------------------- |
-| `name`  | string (2–120 znaków)                          | Imię i nazwisko osoby kontaktowej |
-| `email` | string (e-mail, do 254 znaków)                 | E-mail osoby kontaktowej          |
-| `phone` | string (do 30 znaków, wzorzec `^[+\d\s()-]*$`) | Telefon; może być pusty           |
+| Pole    | Typ                    | Znaczenie                                                                 |
+| ------- | ---------------------- | ------------------------------------------------------------------------- |
+| `name`  | string (2–120 znaków)  | Imię i nazwisko osoby kontaktowej                                         |
+| `email` | string (do 254 znaków) | E-mail osoby kontaktowej; pusty, jeśli recepcja lub partner go nie podali |
+| `phone` | string (do 30 znaków)  | Telefon osoby kontaktowej; może być pusty                                 |
