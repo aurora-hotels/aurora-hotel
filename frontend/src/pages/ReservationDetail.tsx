@@ -87,7 +87,7 @@ export default function ReservationDetailPage() {
       </Link>
       <PageTitle
         title={reservation.number}
-        description={`Pokój ${reservation.room?.number ?? reservation.roomNumber ?? ''} · ${reservation.room?.type ?? 'Aurora Hotels'}`}
+        description={`Pokój ${reservation.room?.number ?? ''} · ${reservation.room?.type ?? 'Aurora Hotels'}`}
       >
         <Badge value={reservation.status} />
       </PageTitle>
@@ -197,10 +197,12 @@ export default function ReservationDetailPage() {
             <UserRound className="muted" />
           </div>
           <div className="contact-card">
-            <strong>{reservation.guest.name}</strong>
-            <a href={`mailto:${reservation.guest.email}`}>{reservation.guest.email}</a>
-            {reservation.guest.phone && (
-              <a href={`tel:${reservation.guest.phone}`}>{reservation.guest.phone}</a>
+            <strong>{reservation.contact.name}</strong>
+            {reservation.contact.email && (
+              <a href={`mailto:${reservation.contact.email}`}>{reservation.contact.email}</a>
+            )}
+            {reservation.contact.phone && (
+              <a href={`tel:${reservation.contact.phone}`}>{reservation.contact.phone}</a>
             )}
           </div>
           <ol className="guest-list">
@@ -480,7 +482,6 @@ function EditStay({
       await patch(`/reservations/${r.id}`, {
         checkIn,
         checkOut,
-        guests,
         guestNames: names.slice(0, guests),
         expectedVersion: r.version,
         expectedTotalMinor: total,
@@ -788,7 +789,7 @@ function GuestEditor({
       await patch(`/reservations/${r.id}/guests`, {
         expectedVersion: r.version,
         guestNames: r.guestNames.map((_, i) => String(f.get(`guest-${i}`))),
-        guest: {
+        contact: {
           name: String(f.get('name')),
           email: String(f.get('email')),
           phone: String(f.get('phone')),
@@ -815,20 +816,20 @@ function GuestEditor({
           dane.
         </p>
         <Field label="Osoba kontaktowa">
-          <input name="name" defaultValue={r.guest.name} minLength={2} maxLength={120} required />
+          <input name="name" defaultValue={r.contact.name} minLength={2} maxLength={120} required />
         </Field>
         <div className="form-grid">
           <Field label="E-mail kontaktowy">
             <input
               name="email"
               type="email"
-              defaultValue={r.guest.email}
+              defaultValue={r.contact.email}
               maxLength={254}
               required
             />
           </Field>
           <Field label="Telefon">
-            <input name="phone" type="tel" defaultValue={r.guest.phone} maxLength={30} />
+            <input name="phone" type="tel" defaultValue={r.contact.phone} maxLength={30} />
           </Field>
         </div>
         {r.guestNames.map((name, i) => (

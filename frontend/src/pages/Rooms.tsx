@@ -85,7 +85,7 @@ export default function RoomsPage() {
       roomId: chosen.id,
       checkIn: quote.checkIn,
       checkOut: quote.checkOut,
-      guests: quote.guests,
+      guestNames: Array.from({ length: quote.guests }, (_, i) => String(form.get(`guest-${i}`))),
       ...(quote.packageId ? { packageId: quote.packageId } : {}),
       expectedTotalMinor: price(chosen),
       ...(isStaff(user) && features.data?.vouchers && form.get('voucherReference')
@@ -94,12 +94,11 @@ export default function RoomsPage() {
             hotelComponentId: String(form.get('hotelComponentId')),
           }
         : {}),
-      guest: {
+      contact: {
         name: String(form.get('name')),
         email: String(form.get('email')),
         phone: String(form.get('phone')),
       },
-      guestNames: Array.from({ length: quote.guests }, (_, i) => String(form.get(`guest-${i}`))),
     };
     const body = JSON.stringify(payload),
       key = operation.body === body ? operation.key : uuid();

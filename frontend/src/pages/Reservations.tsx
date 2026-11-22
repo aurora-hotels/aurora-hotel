@@ -140,11 +140,7 @@ export default function ReservationsPage() {
                       <Link className="table-title" to={`/reservations/${r.id}`}>
                         {r.number}
                       </Link>
-                      <small>
-                        {r.guest?.name ??
-                          r.guestName ??
-                          `Pokój ${r.room?.number ?? r.roomNumber ?? r.roomId}`}
-                      </small>
+                      <small>{r.contact?.name ?? `Pokój ${r.room?.number ?? r.roomId}`}</small>
                     </td>
                     <td>
                       {dateLabel(r.checkIn)}

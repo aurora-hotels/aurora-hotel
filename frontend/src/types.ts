@@ -46,21 +46,17 @@ export interface Reservation {
   number: string;
   roomId: string;
   room?: Room;
-  roomNumber?: string;
   packageId?: string;
   checkIn: string;
   checkOut: string;
   guests: number;
   guestNames: string[];
-  guest: { name: string; email: string; phone: string };
-  guestName?: string;
-  guestEmail?: string;
-  guestPhone?: string;
+  contact: { name: string; email: string; phone: string };
   status: string;
   pricing: Pricing;
   version: number;
   fundingSource: string;
-  voucherReference?: string;
+  hasVoucher?: boolean;
   hotelComponentId?: string;
   items?: PlanItem[];
 }
