@@ -125,7 +125,7 @@ Nie używaj `docker compose down -v`: usuwa wolumeny z bazą i kopiami.
 
 ## Współpraca z innymi grupami
 
-- **Nasze API dla innych grup:** adres `https://hotel.example.pl/api/v1`, opis pod `https://hotel.example.pl/api/docs`. Klucz dla grupy tworzy administrator w panelu „Integracje”, z najmniejszym potrzebnym zakresem. Klucz przekazujemy bezpiecznym kanałem, nigdy w repozytorium ani na czacie grupy. Zasady i przykłady: [API hotelu](api/README.md).
+- **Nasze API dla innych grup:** adres `https://hotel.example.pl/api/v1`, opis pod `https://hotel.example.pl/api/docs`. Na innym serwerze zmień też pierwszy adres w sekcji `servers` pliku `docs/openapi.yaml`, żeby „Try it out” w opisie API wysyłał żądania pod właściwy adres. Klucz dla grupy tworzy administrator w panelu „Integracje”, z najmniejszym potrzebnym zakresem. Klucz przekazujemy bezpiecznym kanałem, nigdy w repozytorium ani na czacie grupy. Zasady i przykłady: [API hotelu](api/README.md).
 - **API innych grup:** wpisz ich hosty do `ALLOWED_PARTNER_HOSTS` w `.env`, uruchom ponownie (`docker compose up -d`), a potem w panelu ustaw tryb `real`, adres, nagłówek i sekret. Przed pierwszym zamówieniem wykonaj test połączenia. Wymagane HTTPS; kontrakt i protokół wspólnej próby opisuje [Kontrakty A/B/D](api/integracje.md).
 - **Przed przełączeniem z `demo` na `real`** wyjaśnij operacje oczekujące (`npm run jobs -- reconcile` albo przycisk „Odśwież” w planie pobytu).
 

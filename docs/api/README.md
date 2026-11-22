@@ -11,7 +11,7 @@ Powiązane strony:
 
 API usług wewnętrznych hotelu (`/internal/v1`, [openapi-internal.yaml](../openapi-internal.yaml)) nie jest przeznaczone dla innych grup: działa tylko z tokenami usług hotelu i na serwerze publicznym nie jest dostępne z Internetu.
 
-Adres API na serwerze: `https://aurora.adiss.pl/api/v1`, interaktywny opis: https://aurora.adiss.pl/api/docs. Lokalnie: `http://localhost:3001/api/v1`. Klucz API dla grupy wydaje administrator hotelu. `GET /features` informuje, które połączenia z innymi projektami są włączone. Po uruchomieniu aplikacji interaktywny opis jest pod `/api/docs`, a plik specyfikacji pod `/api/openapi.yaml`.
+Adres API na serwerze: `https://aurora.adiss.pl/api/v1`, interaktywny opis: https://aurora.adiss.pl/api/docs. Lokalnie: `http://localhost:3001/api/v1`. Klucz API dla grupy wydaje administrator hotelu. `GET /features` informuje, które połączenia z innymi projektami są włączone. Po uruchomieniu aplikacji interaktywny opis jest pod `/api/docs`, a plik specyfikacji pod `/api/openapi.yaml`. W opisie wybierz serwer (produkcja albo lokalny), kliknij „Try it out” i wyślij żądanie. Przy każdej operacji są: kto może ją wywołać, zasady, przykłady żądań i odpowiedzi z działającej aplikacji oraz lista możliwych błędów.
 
 ## Klucz i uprawnienia partnera
 
@@ -53,7 +53,7 @@ curl --fail-with-body -sS "$C_BASE_URL/availability?checkIn=2027-06-15&checkOut=
   -H "X-API-Key: $C_API_KEY"
 ```
 
-Wybierz termin w przyszłości. Z odpowiedzi `/availability` weź `id` pokoju oraz `pricing.totalMinor`. W przykładzie pokój 101 kosztuje 240 zł za noc, więc dwie noce to `48000` groszy. Po zmianie dat lub cennika pobierz nową wycenę.
+Wybierz termin w przyszłości. Z odpowiedzi `/availability` weź `id` pokoju. Wystarczą cztery pola: pokój, daty i lista gości. Liczbę gości serwer liczy z `guestNames`, a cenę wylicza sam.
 
 ```bash
 curl --fail-with-body -sS -X POST "$C_BASE_URL/reservations" \
@@ -64,14 +64,18 @@ curl --fail-with-body -sS -X POST "$C_BASE_URL/reservations" \
     "roomId": "room-101",
     "checkIn": "2027-06-15",
     "checkOut": "2027-06-17",
-    "guests": 1,
-    "expectedTotalMinor": 48000,
-    "guest": {"name": "Anna Testowa", "email": "anna@example.com", "phone": ""},
-    "guestNames": ["Anna Testowa"]
+    "guestNames": ["Anna Testowa"],
+    "contact": {"email": "anna@example.com"}
   }'
 ```
 
-Zapisz zwrócone `id` rezerwacji. W `guestNames` musi być dokładnie tyle osób, ile podano w `guests`. Jeśli wybierasz pakiet, przekaż `packageId` również przy sprawdzaniu dostępności, żeby wycena go uwzględniła.
+Zapisz zwrócone `id` rezerwacji. Pola opcjonalne:
+
+| Pole                 | Kiedy podać                                                                                                                                                                          |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `packageId`          | Gość wybrał pakiet. Przekaż go również przy sprawdzaniu dostępności, żeby wycena go uwzględniła.                                                                                     |
+| `contact`            | Chcesz podać osobę kontaktową. Bez tego pola kontaktem zostaje pierwsza osoba z `guestNames`, bez e-maila i telefonu. Klient w przeglądarce dostaje domyślnie dane ze swojego konta. |
+| `expectedTotalMinor` | Gość zaakceptował konkretną kwotę z `/availability`. Jeśli cena w międzyczasie się zmieni, serwer odrzuci zapis z `409 PRICE_CHANGED`, zamiast pobrać inną kwotę.                    |
 
 Tak pobierzesz rezerwację i plan, a następnie anulujesz pobyt:
 
@@ -93,22 +97,21 @@ Po zakończeniu usuń klucz ze zmiennych terminala: `unset C_API_KEY`.
 
 Pierwszy zapis zwraca `201`. Ponowienie zwraca wcześniejszy wynik z kodem `200` i nagłówkiem `Idempotency-Replayed: true`. Inne dane pod tym samym kluczem dają `409 IDEMPOTENCY_CONFLICT`. Każdy użytkownik i każdy partner ma własną przestrzeń kluczy. Klucze ponowienia przechowujemy 7 dni.
 
-Do zmiany terminu lub liczby gości służy `PATCH /reservations/{id}`:
+Do zmiany terminu lub liczby gości służy `PATCH /reservations/{id}`. Wysyłasz tylko to, co się zmienia. Przedłużenie pobytu o jedną noc:
 
 ```json
-{
-  "checkIn": "2027-06-15",
-  "checkOut": "2027-06-18",
-  "guests": 1,
-  "guestNames": ["Anna Testowa"],
-  "expectedVersion": 1,
-  "expectedTotalMinor": 72000
-}
+{ "checkOut": "2027-06-18" }
 ```
 
-`expectedVersion` weź z aktualnej rezerwacji, a `expectedTotalMinor` oblicz z aktualnej oferty. Wyszukiwarka może nie pokazać tego pokoju jako wolnego, bo zajmuje go właśnie edytowany pobyt. Przy zapisie serwer pomija tę rezerwację w sprawdzaniu kolizji.
+Dodatkowa osoba w pokoju, czyli pełna nowa lista gości:
 
-`PATCH` nie przyjmuje `roomId`, `status` ani `fundingSource`. Cena musi zgadzać się z wyliczeniem serwera. Po `PRICE_CHANGED` lub `VERSION_CONFLICT` pobierz świeże dane, sprawdź zmianę i dopiero ponów zapis.
+```json
+{ "guestNames": ["Anna Testowa", "Jan Testowy"] }
+```
+
+Dwa pola są opcjonalnymi zabezpieczeniami. `expectedVersion` (wartość `version` z ostatnio pobranej rezerwacji) sprawia, że serwer odrzuci zapis, jeśli ktoś zmienił pobyt w międzyczasie. `expectedTotalMinor` działa jak przy tworzeniu: zapis przejdzie tylko przy tej kwocie. Wyszukiwarka może nie pokazać tego pokoju jako wolnego, bo zajmuje go właśnie edytowany pobyt. Przy zapisie serwer pomija tę rezerwację w sprawdzaniu kolizji.
+
+`PATCH` nie przyjmuje `roomId`, `status` ani `fundingSource`. Po `PRICE_CHANGED` lub `VERSION_CONFLICT` pobierz świeże dane, sprawdź zmianę i dopiero ponów zapis.
 
 Anulowanie jest bezpieczne do powtórzenia: ponowne anulowanie anulowanej rezerwacji zwraca jej aktualny stan.
 
@@ -153,7 +156,7 @@ Cudza rezerwacja i nieistniejąca rezerwacja dają ten sam błąd `404 RESERVATI
 
 Przy usługach A/B sprawdzaj również pola `status` i `error`. Żądanie może zakończyć się poprawnym kodem HTTP, ale zwrócić usługę ze stanem `unknown` lub `cancel_pending`.
 
-Listy mają postać `{items,total,page,pageSize}`. Stronę wybierasz przez `page`, a liczbę wyników przez `pageSize` (domyślnie 20, maksymalnie 100). Listę pobytów można filtrować przez `status` i `date` oraz przeszukiwać przez `search` po numerze rezerwacji lub imieniu i nazwisku osoby kontaktowej. Plan pobytu jest osobnym obiektem z usługami pakietu i historią ich zamówień.
+Listy mają postać `{items,total,page,pageSize}`. Stronę wybierasz przez `page`, a liczbę wyników przez `pageSize` (maksymalnie 100). Hotel ma najwyżej 100 pokoi, więc lista pokoi i wyniki `/availability` domyślnie mieszczą się na jednej stronie; pozostałe listy domyślnie zwracają po 20 pozycji. Listę pobytów można filtrować przez `status` i `date` oraz przeszukiwać przez `search` po numerze rezerwacji lub imieniu i nazwisku osoby kontaktowej. Plan pobytu jest osobnym obiektem z usługami pakietu i historią ich zamówień.
 
 ## Logowanie z przeglądarki
 

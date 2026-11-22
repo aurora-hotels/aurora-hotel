@@ -86,7 +86,7 @@ Kto może wykonać którą operację API, opisuje [projekt endpointów](api/proj
 
 1. Zamiast Prisma używamy wbudowanego modułu `node:sqlite`. Plik bazy wskazuje `DATABASE_PATH`; generator i migracje Prisma nie są potrzebne. Powód: początek transakcji i kolejność sprawdzeń widać wprost w kodzie. Opis jest w [budowie aplikacji](budowa-aplikacji.md#rezerwowanie-pokoju).
 2. Aplikacja działa w jednym procesie serwera. Test dwóch procesów sprawdza blokadę SQLite, ale blokady dłuższych operacji integracyjnych są lokalne dla jednej instancji.
-3. Przy zmianie liczby osób można podać nową listę `guestNames`. Personel ma też osobną operację do edycji gości i kontaktu. Właściciela, status i źródło finansowania zawsze ustala serwer.
+3. Liczbę gości wyznacza lista `guestNames`; osobnego pola z liczbą osób nie ma. Przy zmianie pobytu wysyła się tylko zmieniane pola. Personel ma też osobną operację do poprawy pisowni gości i danych kontaktowych. Hotel ma najwyżej 100 pokoi. Właściciela, status i źródło finansowania zawsze ustala serwer.
 4. Termin pobytu z voucherem można zmienić po ponownym sprawdzeniu ważności w D. Odmowa, awaria lub konflikt wersji nie zmieniają zapisanych dat. Zwroty i rozliczenia pozostałych grup są poza zakresem C.
 5. Stan `unknown` oznacza brak rozstrzygnięcia u partnera. Wymaga odświeżenia istniejącej operacji, a nie złożenia nowego zamówienia.
 6. Zadania i błędy prowadzimy w Jirze, a nie w GitHub Issues, jak zakładał notebook.

@@ -117,9 +117,9 @@ Transakcja `BEGIN IMMEDIATE` zakłada blokadę zapisu przed odczytem dostępnoś
 
 Trzy pola chronią przed pomyłką przy zapisie:
 
-- `Idempotency-Key` (przy tworzeniu) pozwala rozpoznać ponowione żądanie i zwrócić wcześniejszy wynik zamiast drugiej rezerwacji;
-- `expectedVersion` (przy zmianie) chroni przed nadpisaniem nowszej zmiany;
-- `expectedTotalMinor` sprawdza, czy cena nadal zgadza się z zaakceptowaną przez klienta.
+- `Idempotency-Key` (przy tworzeniu, wymagany) pozwala rozpoznać ponowione żądanie i zwrócić wcześniejszy wynik zamiast drugiej rezerwacji;
+- `expectedVersion` (przy zmianie, opcjonalny) chroni przed nadpisaniem nowszej zmiany;
+- `expectedTotalMinor` (opcjonalny) sprawdza, czy cena nadal zgadza się z zaakceptowaną przez klienta. Aplikacja w przeglądarce zawsze go wysyła, bo pokazuje gościowi kwotę przed zapisem.
 
 Konflikt oznacza, że trzeba odświeżyć dane i świadomie ponowić operację.
 
