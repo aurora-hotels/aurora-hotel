@@ -101,7 +101,15 @@ export function createApp() {
     },
     swaggerUi.serve,
     swaggerUi.setup(undefined, {
-      swaggerOptions: { url: '/api/openapi.yaml', persistAuthorization: false },
+      swaggerOptions: {
+        url: '/api/openapi.yaml',
+        persistAuthorization: false,
+        // Lista operacji zwinięta do nagłówków, wyszukiwarka i czas odpowiedzi przy „Try it out”.
+        docExpansion: 'list',
+        filter: true,
+        displayRequestDuration: true,
+        defaultModelsExpandDepth: 0,
+      },
       customSiteTitle: 'API Aurora Hotels',
     }),
   );
