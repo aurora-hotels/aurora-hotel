@@ -262,9 +262,8 @@ describe('Zakończony pobyt i zapisane składniki pakietu', () => {
       packageId: pack.body.id,
       checkIn,
       checkOut,
-      guests: 2,
       expectedTotalMinor: 25000,
-      guest: { name: 'Gość Audytowy', email: 'snapshot-audit@example.test', phone: '' },
+      contact: { name: 'Gość Audytowy', email: 'snapshot-audit@example.test', phone: '' },
       guestNames: ['Gość Audytowy', 'Drugi Gość'],
     };
     const created = await write(user.agent, 'post', '/reservations', body, {
@@ -318,9 +317,8 @@ describe('Blokada SQLite z drugiego połączenia', () => {
       roomId: room.body.id,
       checkIn,
       checkOut,
-      guests: 1,
       expectedTotalMinor: 10000,
-      guest: { name: 'Gość Audytowy', email: 'locked-db@example.test', phone: '' },
+      contact: { name: 'Gość Audytowy', email: 'locked-db@example.test', phone: '' },
       guestNames: ['Gość Audytowy'],
     };
     const requestKey = randomUUID();

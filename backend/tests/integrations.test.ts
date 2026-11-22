@@ -86,9 +86,8 @@ async function fixture(voucher = false) {
     packageId: pack.body.id,
     checkIn: day(0),
     checkOut: day(3),
-    guests: 2,
     expectedTotalMinor: 70000,
-    guest: { name: 'Jan Integracyjny', email: 'jan@example.test', phone: '+48123456789' },
+    contact: { name: 'Jan Integracyjny', email: 'jan@example.test', phone: '+48123456789' },
     guestNames: ['Jan Integracyjny', 'Anna Integracyjna'],
     ...(voucher ? { voucherReference: reference, hotelComponentId: componentId } : {}),
   };
@@ -232,7 +231,6 @@ describe('Plan pobytu i usługi projektów A/B', () => {
     const response = await write('patch', `/reservations/${f.reservation.id}`, {
       checkIn: day(30),
       checkOut: day(33),
-      guests: 2,
       expectedVersion: 1,
       expectedTotalMinor: 70000,
     });
@@ -290,7 +288,6 @@ describe('Voucher usługowy D i wykonanie części hotelowej', () => {
     const patch = {
       checkIn: day(30),
       checkOut: day(33),
-      guests: 2,
       expectedVersion: 1,
       expectedTotalMinor: 70000,
     };
@@ -738,10 +735,10 @@ describe('Lista gości a usługi partnerów', () => {
     const contact = await write('patch', url, {
       expectedVersion: 1,
       guestNames: ['Jan Integracyjny', 'Anna Poprawiona'],
-      guest: { name: 'Jan Integracyjny', email: 'nowy@example.test', phone: '+48111222333' },
+      contact: { name: 'Jan Integracyjny', email: 'nowy@example.test', phone: '+48111222333' },
     });
     expect(contact.status, JSON.stringify(contact.body)).toBe(200);
-    expect(contact.body.guest.email).toBe('nowy@example.test');
+    expect(contact.body.contact.email).toBe('nowy@example.test');
     const blocked = await write('patch', url, {
       expectedVersion: 2,
       guestNames: ['Jan Zmieniony', 'Anna Poprawiona'],

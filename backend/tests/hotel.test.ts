@@ -78,9 +78,8 @@ function booking(roomId: string, extra: Record<string, unknown> = {}) {
     roomId,
     checkIn: day(20),
     checkOut: day(23),
-    guests: 2,
     expectedTotalMinor: 75000,
-    guest: { name: 'Jan Testowy', email: 'jan@example.test', phone: '+48123456789' },
+    contact: { name: 'Jan Testowy', email: 'jan@example.test', phone: '+48123456789' },
     guestNames: ['Jan Testowy', 'Anna Testowa'],
     ...extra,
   };
@@ -229,8 +228,9 @@ describe('Rezerwacja i wycena', () => {
       { checkIn: '2027-02-30', checkOut: '2027-03-03' },
       { checkIn: day(-2), checkOut: day(1) },
       { checkIn: day(23), checkOut: day(20) },
-      { guests: 3, guestNames: ['A', 'B', 'C'] },
-      { guests: 2, guestNames: ['Jan'] },
+      { guestNames: ['Anna Pierwsza', 'Beata Druga', 'Celina Trzecia'] },
+      { guestNames: [] },
+      { guestNames: ['J'] },
     ]) {
       const result = await create(customer, booking(r.id, change));
       expect([400, 409], JSON.stringify(result.body)).toContain(result.status);
@@ -334,7 +334,6 @@ describe('Rezerwacja i wycena', () => {
     const patch = {
       checkIn: day(25),
       checkOut: day(28),
-      guests: 2,
       expectedTotalMinor: 75000,
       expectedVersion: 1,
     };
@@ -373,7 +372,6 @@ describe('Rezerwacja i wycena', () => {
         await write(stranger, 'patch', url, {
           checkIn: day(25),
           checkOut: day(28),
-          guests: 2,
           expectedVersion: 1,
           expectedTotalMinor: 75000,
         })
@@ -509,7 +507,6 @@ describe('Poprawki po przeglądzie', () => {
     const moved = await write(customer, 'patch', `/reservations/${created.body.id}`, {
       checkIn: day(30),
       checkOut: day(33),
-      guests: 2,
       expectedVersion: 1,
       expectedTotalMinor: 80000,
     });
@@ -590,5 +587,76 @@ describe('Poprawki po przeglądzie', () => {
     expect(count('sessions')).toBe(before.sessions - 1);
     expect(count('idempotency_records')).toBe(before.keys - 1);
     expect((await customer.get('/api/v1/me')).status).toBe(200);
+  });
+});
+
+describe('Prostszy zapis rezerwacji', () => {
+  it('Klient podaje tylko pokój, daty i gości; kontakt i liczba osób uzupełniają się same', async () => {
+    const r = await room(2);
+    const created = await create(customer, {
+      roomId: r.id,
+      checkIn: day(50),
+      checkOut: day(52),
+      guestNames: ['Jan Testowy', 'Anna Testowa'],
+    });
+    expect(created.status, JSON.stringify(created.body)).toBe(201);
+    expect(created.body.guests).toBe(2);
+    expect(created.body.contact).toEqual({
+      name: 'Jan Testowy',
+      email: 'client@example.test',
+      phone: '',
+    });
+    expect(created.body.pricing.totalMinor).toBe(50000);
+    expect(created.body).not.toHaveProperty('guest');
+  });
+  it('Partner bez danych kontaktowych dostaje kontakt z pierwszej osoby na liście', async () => {
+    const partner = await key('CONTACT');
+    const r = await room(2);
+    const created = await partnerPost(token(partner), {
+      roomId: r.id,
+      checkIn: day(54),
+      checkOut: day(55),
+      guestNames: ['Ewa Partnerska'],
+    });
+    expect(created.status, JSON.stringify(created.body)).toBe(201);
+    expect(created.body.contact).toEqual({ name: 'Ewa Partnerska', email: '', phone: '' });
+  });
+  it('Stare pola guests i guest są odrzucane z czytelnym błędem walidacji', async () => {
+    const r = await room(2);
+    const result = await create(customer, {
+      ...booking(r.id, { checkIn: day(56), checkOut: day(57) }),
+      guests: 2,
+    });
+    expect(result.status).toBe(400);
+    expect(result.body.error.code).toBe('VALIDATION_ERROR');
+  });
+  it('Zmiana pobytu przyjmuje tylko pola, które się zmieniają', async () => {
+    const r = await room(3);
+    const created = await create(customer, booking(r.id, { checkIn: day(60), checkOut: day(63) }));
+    const url = `/reservations/${created.body.id}`;
+    const longer = await write(customer, 'patch', url, { checkOut: day(64) });
+    expect(longer.status, JSON.stringify(longer.body)).toBe(200);
+    expect([longer.body.checkIn, longer.body.checkOut]).toEqual([day(60), day(64)]);
+    const moreGuests = await write(customer, 'patch', url, {
+      guestNames: ['Jan Testowy', 'Anna Testowa', 'Ola Testowa'],
+      expectedVersion: 2,
+    });
+    expect(moreGuests.status, JSON.stringify(moreGuests.body)).toBe(200);
+    expect(moreGuests.body.guests).toBe(3);
+    expect(moreGuests.body.version).toBe(3);
+    expect((await write(customer, 'patch', url, {})).status).toBe(400);
+    const stale = await write(customer, 'patch', url, { checkOut: day(65), expectedVersion: 2 });
+    expect(stale.status).toBe(409);
+  });
+  it('Recepcja może poprawić sam kontakt bez przepisywania listy gości', async () => {
+    const r = await room(2);
+    const created = await create(customer, booking(r.id, { checkIn: day(66), checkOut: day(69) }));
+    const result = await write(admin, 'patch', `/reservations/${created.body.id}/guests`, {
+      contact: { phone: '+48 600 100 200' },
+    });
+    expect(result.status, JSON.stringify(result.body)).toBe(200);
+    expect(result.body.contact.phone).toBe('+48 600 100 200');
+    expect(result.body.contact.email).toBe('jan@example.test');
+    expect(result.body.guestNames).toEqual(['Jan Testowy', 'Anna Testowa']);
   });
 });

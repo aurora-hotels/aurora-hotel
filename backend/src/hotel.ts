@@ -108,11 +108,6 @@ export const dateSchema = z
     const date = new Date(`${value}T00:00:00Z`);
     return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
   }, 'Podaj poprawną datę kalendarzową.');
-export const staySchema = z.object({
-  checkIn: dateSchema,
-  checkOut: dateSchema,
-  guests: z.number().int().min(1).max(30),
-});
 export function validateStay(checkIn: string, checkOut: string, allowPast = false) {
   const nights = Math.round(
     (Date.parse(`${checkOut}T00:00:00Z`) - Date.parse(`${checkIn}T00:00:00Z`)) / 86400000,
@@ -177,8 +172,8 @@ export function reservationView(row: Reservation) {
     checkIn: row.checkIn,
     checkOut: row.checkOut,
     guests: row.guests,
-    guest: { name: row.guestName, email: row.guestEmail, phone: row.guestPhone },
     guestNames: JSON.parse(row.guestNames),
+    contact: { name: row.guestName, email: row.guestEmail, phone: row.guestPhone },
     status: row.status,
     version: row.version,
     pricing: {
@@ -188,9 +183,6 @@ export function reservationView(row: Reservation) {
       totalMinor: row.totalMinor,
       currency: 'PLN',
     },
-    nightlyRateMinor: row.nightlyRateMinor,
-    packagePriceMinor: row.packagePriceMinor,
-    totalMinor: row.totalMinor,
     fundingSource: row.fundingSource,
     hasVoucher: !!row.voucherReference,
     hotelComponentId: row.hotelComponentId,
@@ -221,9 +213,11 @@ function loadOffer(roomId: string, packageId?: string | null, includeInactive = 
   assert(!packageId || packageItem, 404, 'PACKAGE_NOT_FOUND', 'Nie znaleziono aktywnego pakietu.');
   return { room, packageItem };
 }
-function checkPrice(expected: number, actual: number) {
+// Cena oczekiwana jest opcjonalna: gdy klient ją poda, a cena w międzyczasie się zmieniła,
+// zapis jest odrzucany, żeby nikt nie zgodził się na kwotę, której nie widział.
+function checkPrice(expected: number | undefined, actual: number) {
   assert(
-    expected === actual,
+    expected === undefined || expected === actual,
     409,
     'PRICE_CHANGED',
     'Cena się zmieniła. Sprawdź nową wycenę przed zapisem.',
@@ -333,27 +327,55 @@ hotelRouter.get('/availability', (req, res) => {
     pageSize: page.pageSize,
   });
 });
-const createSchema = staySchema
-  .extend({
+const guestNamesSchema = z.array(nameSchema).min(1).max(30);
+const priceSchema = z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER);
+// Osoba kontaktowa: komu recepcja wysyła informacje o pobycie. Liczbę gości wyznacza
+// lista guestNames, więc nie trzeba jej podawać osobno.
+const contactSchema = z
+  .object({
+    name: nameSchema.optional(),
+    email: emailSchema.optional(),
+    phone: phoneSchema.optional(),
+  })
+  .strict();
+const createSchema = z
+  .object({
     roomId: z.string().min(1).max(100),
+    checkIn: dateSchema,
+    checkOut: dateSchema,
+    guestNames: guestNamesSchema,
     packageId: z.string().min(1).max(100).nullable().optional(),
-    expectedTotalMinor: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),
-    guest: z
-      .object({ name: nameSchema, email: emailSchema, phone: phoneSchema.default('') })
-      .strict(),
-    guestNames: z.array(nameSchema).min(1).max(30),
+    contact: contactSchema.optional(),
+    expectedTotalMinor: priceSchema.optional(),
     voucherReference: z.string().trim().min(1).max(200).optional(),
     hotelComponentId: z.string().trim().min(1).max(100).optional(),
   })
   .strict()
-  .refine((x) => x.guestNames.length === x.guests, {
-    path: ['guestNames'],
-    message: 'Podaj imię i nazwisko każdej osoby.',
-  })
   .refine((x) => !!x.voucherReference === !!x.hotelComponentId, {
     path: ['voucherReference'],
     message: 'Podaj numer vouchera i identyfikator części hotelowej.',
   });
+// Brakujące dane kontaktowe uzupełniamy: klient domyślnie podaje swoje dane z konta,
+// a recepcja i partner co najmniej pierwszą osobę z listy gości.
+function resolveContact(
+  input: z.infer<typeof contactSchema> | undefined,
+  guestNames: string[],
+  actor: Actor,
+) {
+  const account =
+    actor.type === 'user'
+      ? get<{ name: string; email: string; phone: string; role: string }>(
+          'SELECT name,email,phone,role FROM users WHERE id=?',
+          actor.id,
+        )
+      : undefined;
+  const own = account?.role === 'client' ? account : undefined;
+  return {
+    name: input?.name ?? own?.name ?? guestNames[0]!,
+    email: input?.email ?? own?.email ?? '',
+    phone: input?.phone ?? own?.phone ?? '',
+  };
+}
 function canonical(value: unknown): string {
   if (Array.isArray(value)) return '[' + value.map(canonical).join(',') + ']';
   if (value && typeof value === 'object')
@@ -406,14 +428,16 @@ hotelRouter.post('/reservations', requireScope('reservations:create'), async (re
       'Voucher może powiązać recepcja lub partner D.',
     );
   validateStay(body.checkIn, body.checkOut);
+  const contact = resolveContact(body.contact, body.guestNames, actor);
   const id = randomUUID();
   await verifyVoucherBeforeCreate(body, id);
   const output = transaction(() => {
     const replayed = replay();
     if (replayed) return { value: replayed, replayed: true };
     const { room, packageItem } = loadOffer(body.roomId, body.packageId);
+    const guests = body.guestNames.length;
     assert(
-      body.guests <= room.capacity,
+      guests <= room.capacity,
       400,
       'CAPACITY_EXCEEDED',
       'W pokoju nie ma miejsca dla tylu osób.',
@@ -443,10 +467,10 @@ hotelRouter.post('/reservations', requireScope('reservations:create'), async (re
       packageItem?.id || null,
       body.checkIn,
       body.checkOut,
-      body.guests,
-      body.guest.name,
-      body.guest.email,
-      body.guest.phone,
+      guests,
+      contact.name,
+      contact.email,
+      contact.phone,
       JSON.stringify(body.guestNames),
       'confirmed',
       price.nightlyRateMinor,
@@ -472,7 +496,7 @@ hotelRouter.post('/reservations', requireScope('reservations:create'), async (re
             item.name,
             item.partner,
             item.offerId,
-            i % body.guests,
+            i % guests,
             'unplanned',
             '',
           );
@@ -535,40 +559,60 @@ hotelRouter.patch(
   '/reservations/:id',
   requireScope('reservations:update'),
   lockReservation(async (req, res) => {
-    const body = staySchema
-      .extend({
-        expectedVersion: z.number().int().positive(),
-        expectedTotalMinor: z.number().int().nonnegative(),
-        guestNames: z.array(nameSchema).min(1).max(30).optional(),
+    const input = z
+      .object({
+        checkIn: dateSchema.optional(),
+        checkOut: dateSchema.optional(),
+        guestNames: guestNamesSchema.optional(),
+        expectedVersion: z.number().int().positive().optional(),
+        expectedTotalMinor: priceSchema.optional(),
       })
       .strict()
+      .refine((x) => x.checkIn || x.checkOut || x.guestNames, {
+        path: ['checkIn'],
+        message: 'Podaj nowe daty albo nową listę gości.',
+      })
       .parse(req.body);
     const initial = getReservationForActor(String(req.params.id), req.actor!);
     editable(initial, req.actor!);
-    assert(
-      initial.version === body.expectedVersion,
-      409,
-      'VERSION_CONFLICT',
-      'Pobyt został zmieniony. Odśwież dane.',
-    );
+    // Pola, których nie podano, zostają bez zmian.
+    const body = {
+      ...input,
+      checkIn: input.checkIn ?? initial.checkIn,
+      checkOut: input.checkOut ?? initial.checkOut,
+      guestNames: input.guestNames ?? (JSON.parse(initial.guestNames) as string[]),
+    };
+    const sameVersion = (version: number) =>
+      assert(
+        body.expectedVersion === undefined || version === body.expectedVersion,
+        409,
+        'VERSION_CONFLICT',
+        'Pobyt został zmieniony. Odśwież dane.',
+      );
+    sameVersion(initial.version);
     validateStay(body.checkIn, body.checkOut);
-    assertCanChangeDates(initial.id);
+    const datesChanged = body.checkIn !== initial.checkIn || body.checkOut !== initial.checkOut;
+    if (datesChanged) assertCanChangeDates(initial.id);
     // Czekamy na zgodę D pod blokadą rezerwacji, ale poza transakcją SQLite.
     // Błąd D pozostawi stare daty pobytu.
-    const voucherInput = initial.voucherReference
-      ? {
-          checkIn: body.checkIn,
-          checkOut: body.checkOut,
-          voucherReference: decrypt(initial.voucherReference),
-          hotelComponentId: initial.hotelComponentId,
-        }
-      : undefined;
+    const voucherInput =
+      datesChanged && initial.voucherReference
+        ? {
+            checkIn: body.checkIn,
+            checkOut: body.checkOut,
+            voucherReference: decrypt(initial.voucherReference),
+            hotelComponentId: initial.hotelComponentId,
+          }
+        : undefined;
     if (voucherInput) await verifyVoucherBeforeCreate(voucherInput, initial.id);
     const output = transaction(() => {
       const row = getReservationForActor(String(req.params.id), req.actor!);
       editable(row, req.actor!);
+      sameVersion(row.version);
+      // Ktoś mógł zmienić pobyt w czasie, gdy czekaliśmy na D; bez expectedVersion
+      // porównujemy z wersją odczytaną na początku żądania.
       assert(
-        row.version === body.expectedVersion,
+        row.version === initial.version,
         409,
         'VERSION_CONFLICT',
         'Pobyt został zmieniony. Odśwież dane.',
@@ -581,21 +625,18 @@ hotelRouter.patch(
         'Powiązanie vouchera zostało zmienione. Odśwież dane.',
       );
       if (voucherInput) assertVoucherAvailable(voucherInput, row.id);
-      assertCanChangeDates(row.id);
+      if (datesChanged) assertCanChangeDates(row.id);
       const { room, packageItem } = loadOffer(row.roomId, row.packageId, true);
+      const names = body.guestNames;
+      const guests = names.length;
       assert(
-        body.guests <= room.capacity,
+        guests <= room.capacity,
         400,
         'CAPACITY_EXCEEDED',
         'W pokoju nie ma miejsca dla tylu osób.',
       );
-      const names = body.guestNames || JSON.parse(row.guestNames);
-      assert(
-        names.length === body.guests,
-        400,
-        'GUEST_NAMES_INVALID',
-        'Podaj imię i nazwisko każdej osoby.',
-      );
+      // Zmiana nazwisk osoby, która ma już usługę A/B, wymaga najpierw anulowania usługi.
+      if (input.guestNames) assertGuestNamesFree(row.id, JSON.parse(row.guestNames), names);
       const price = pricing(room, packageItem, body.checkIn, body.checkOut);
       checkPrice(body.expectedTotalMinor, price.totalMinor);
       assert(
@@ -608,7 +649,7 @@ hotelRouter.patch(
         !get(
           'SELECT id FROM reservation_items WHERE reservationId=? AND guestIndex>=?',
           row.id,
-          body.guests,
+          guests,
         ),
         409,
         'GUEST_ASSIGNED_TO_SERVICE',
@@ -618,7 +659,7 @@ hotelRouter.patch(
         'UPDATE reservations SET checkIn=?,checkOut=?,guests=?,guestNames=?,nightlyRateMinor=?,packagePriceMinor=?,totalMinor=?,version=version+1,updatedAt=? WHERE id=?',
         body.checkIn,
         body.checkOut,
-        body.guests,
+        guests,
         JSON.stringify(names),
         price.nightlyRateMinor,
         price.packagePriceMinor,
@@ -743,14 +784,15 @@ hotelRouter.patch(
   lockReservation((req, res) => {
     const body = z
       .object({
-        expectedVersion: z.number().int().positive(),
-        guestNames: z.array(nameSchema).min(1).max(30),
-        guest: z
-          .object({ name: nameSchema, email: emailSchema, phone: phoneSchema.default('') })
-          .strict()
-          .optional(),
+        expectedVersion: z.number().int().positive().optional(),
+        guestNames: guestNamesSchema.optional(),
+        contact: contactSchema.optional(),
       })
       .strict()
+      .refine((x) => x.guestNames || x.contact, {
+        path: ['guestNames'],
+        message: 'Podaj nową listę gości albo dane kontaktowe.',
+      })
       .parse(req.body);
     const value = transaction(() => {
       const row = getReservationForActor(String(req.params.id), req.actor!);
@@ -761,26 +803,27 @@ hotelRouter.patch(
         'Listę gości można zmieniać przed zakończeniem pobytu.',
       );
       assert(
-        row.version === body.expectedVersion,
+        body.expectedVersion === undefined || row.version === body.expectedVersion,
         409,
         'VERSION_CONFLICT',
         'Pobyt został zmieniony. Odśwież dane.',
       );
+      const names = body.guestNames ?? (JSON.parse(row.guestNames) as string[]);
       assert(
-        body.guestNames.length === row.guests,
+        names.length === row.guests,
         400,
         'GUEST_NAMES_INVALID',
-        'Liczba nazwisk musi odpowiadać liczbie gości.',
+        'Liczba nazwisk musi odpowiadać liczbie gości. Liczbę gości zmienia się przy zmianie pobytu.',
       );
       // Dane kontaktowe można poprawić zawsze. Nazwisko gościa z trwającą usługą A/B
       // zostało już wysłane partnerowi, więc najpierw trzeba tę usługę anulować.
-      assertGuestNamesFree(row.id, JSON.parse(row.guestNames), body.guestNames);
+      assertGuestNamesFree(row.id, JSON.parse(row.guestNames), names);
       run(
         'UPDATE reservations SET guestNames=?,guestName=?,guestEmail=?,guestPhone=?,version=version+1,updatedAt=? WHERE id=?',
-        JSON.stringify(body.guestNames),
-        body.guest?.name ?? row.guestName,
-        body.guest?.email ?? row.guestEmail,
-        body.guest?.phone ?? row.guestPhone,
+        JSON.stringify(names),
+        body.contact?.name ?? row.guestName,
+        body.contact?.email ?? row.guestEmail,
+        body.contact?.phone ?? row.guestPhone,
         now(),
         row.id,
       );
