@@ -17,7 +17,7 @@ Najpierw przygotowujemy działającą wersję hotelu, potem podłączamy projekt
 | 7. Wdrożenie               | Aplikacja na serwerze VPS z HTTPS, dostępna dla innych grup                  | Kontrola po wdrożeniu z [instrukcji](wdrozenie-vps.md)           | Wykonane: https://aurora.adiss.pl                   |
 | 8. Wspólna próba           | Uruchomione aplikacje A, B i C; D w trybie demo (brak grupy D)               | Rezerwacja, usługi A/B, przebieg vouchera w trybie demo          | Gotowe po naszej stronie; czeka na grupy A i B      |
 
-Wszystkie karty w Jirze mają status „Gotowe” (22.11.2026). Szczegóły wymagań F-01–F-13 są w [wymaganiach](wymagania.md), a wyniki testów w [testach i odbiorze](testy-i-odbior.md).
+Wszystkie karty w Jirze mają status „Gotowe” (22.11.2026). Szczegóły wymagań F-01–F-15 są w [wymaganiach](wymagania.md), a wyniki testów w [testach i odbiorze](testy-i-odbior.md).
 
 ## Kamienie milowe
 

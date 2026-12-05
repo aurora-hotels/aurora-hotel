@@ -42,7 +42,7 @@ Celem odbioru jest samodzielna obsługa klientów hotelu oraz udział C we wspó
 | Obsługa pobytu i pakietów | [KAN-11](https://zielinskiadis.atlassian.net/browse/KAN-11) | [KAN-6](https://zielinskiadis.atlassian.net/browse/KAN-6) |
 | API i połączenia A/B/D    | [KAN-13](https://zielinskiadis.atlassian.net/browse/KAN-13) | KAN-6                                                     |
 
-Powiązanie historyjek z wymaganiami F-01–F-13 jest w [wymaganiach](wymagania.md#zadania-w-jirze).
+Powiązanie historyjek z wymaganiami F-01–F-15 jest w [wymaganiach](wymagania.md#zadania-w-jirze).
 
 ## Zakres pierwszej wersji
 

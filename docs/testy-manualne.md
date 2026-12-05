@@ -35,6 +35,19 @@ Zadanie w Jirze: [KAN-22](https://zielinskiadis.atlassian.net/browse/KAN-22).
 | Telefon i klawiatura       | Wąskie okno, Tab i Shift+Tab, Enter, czytnik etykiet pól                                        | Formularze dostępne, tabele czytelne, komunikaty widoczne                                  | Częściowo automatycznie: scenariusz E2E 3 (klawiatura, 390 px); próba z czytnikiem ekranu niewykonana                                                                             |
 | Uruchomienie od zera       | Na innym komputerze wykonaj kroki z [konfiguracji](konfiguracja.md#pierwszy-start)              | Aplikacja startuje; da się zalogować jako administrator                                    | Zaliczona 19.11.2026 na czystej kopii repozytorium: `npm run setup`, start serwera i logowanie administratora, a także `docker compose up --build` z zadaniami usług wewnętrznych |
 
+## Dostępność i projektowanie uniwersalne
+
+Automatyczny przegląd WCAG 2.1 AA i próby klawiatury są w `frontend/e2e/dostepnosc.spec.ts` (opis: [projektowanie uniwersalne](projektowanie-uniwersalne.md)). Poniższych prób narzędzie nie zastąpi; wykonujemy je ręcznie przed oddaniem i wpisujemy wynik z datą.
+
+| Próba                    | Kroki                                                                                                            | Oczekiwany wynik                                                                            | Wynik |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | ----- |
+| Czytnik ekranu           | NVDA (Windows) albo VoiceOver (macOS, iOS): zarezerwuj pokój, zmień termin, anuluj                               | Każde pole ma nazwę, błędy i potwierdzenia są czytane, kolejność czytania zgodna z widokiem |       |
+| Tylko klawiatura         | Cała ścieżka rezerwacji i panel recepcji bez myszy                                                               | Fokus zawsze widoczny, brak pułapek fokusu, okna zamykają się klawiszem Esc                 |       |
+| Powiększenie 200% i 400% | Powiększ stronę w przeglądarce na komputerze                                                                     | Tekst się nie nakłada, nie trzeba przewijać w bok przy 400%                                 |       |
+| Ustawienia wyświetlania  | „Wygląd”: największy tekst, wysoki kontrast, ograniczone animacje; potem ustawienia kontrastu i ruchu w systemie | Wszystkie strony czytelne; bez wyboru w aplikacji działają ustawienia systemu               |       |
+| Tryb wymuszonych kolorów | Windows: kontrast wysoki w ustawieniach dostępności                                                              | Przyciski, pola i odznaki mają widoczne obramowania                                         |       |
+| Prosty język             | Osoba spoza zespołu czyta komunikaty błędów i opisy pól                                                          | Rozumie, co poszło nie tak i co zrobić dalej                                                |       |
+
 ## Zgłoszenie błędu
 
 Błąd zgłaszamy w Jirze jako kartę typu „Błąd”:
