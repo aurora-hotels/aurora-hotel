@@ -7,7 +7,15 @@ import { getReservationForActor } from '../hotel.js';
 import { API_SCOPES, integration, integrationList, protect, publicIntegration } from './store.js';
 import { IntegrationError, type Integration } from './types.js';
 import { validateBaseUrl } from './transport.js';
-import { catalog, testConnection } from './adapters.js';
+import { catalog, responseSchemaFor, testConnection } from './adapters.js';
+import {
+  effectiveProfile,
+  operationsFor,
+  prepareRequest,
+  profileSchema,
+  readResponse,
+  validateProfile,
+} from './profile.js';
 import { withReservationLock } from './locks.js';
 import {
   afterCheckOut,
@@ -63,11 +71,91 @@ function partnerInUse(partner: 'A' | 'B' | 'D') {
 integrationRouter.get('/admin/integrations', admin, (req, res) =>
   res.json(page(integrationList(), req.query)),
 );
+// Szczegóły połączenia razem z profilem po uzupełnieniu wartości domyślnych i listą operacji,
+// które można skonfigurować. Panel administratora buduje z tego formularz.
+function integrationDetails(partner: 'A' | 'B' | 'D') {
+  const row = get<Integration>('SELECT * FROM integrations WHERE partner=?', partner)!;
+  return {
+    ...publicIntegration(row),
+    effectiveProfile: effectiveProfile(partner, row),
+    operations: operationsFor(partner).map(({ sample: _sample, partners: _partners, ...op }) => op),
+  };
+}
 integrationRouter.get('/admin/integrations/:partner', admin, (req, res) => {
+  res.json(integrationDetails(partnerSchema.parse(req.params.partner)));
+});
+// Eksport ustawień połączenia bez sekretu: plik można przekazać innej grupie albo
+// wczytać na innym serwerze przez PATCH /admin/integrations/{partner}.
+integrationRouter.get('/admin/integrations/:partner/profile', admin, (req, res) => {
   const partner = partnerSchema.parse(req.params.partner);
-  res.json(
-    publicIntegration(get<Integration>('SELECT * FROM integrations WHERE partner=?', partner)!),
+  const row = get<Integration>('SELECT * FROM integrations WHERE partner=?', partner)!;
+  const { profile } = publicIntegration(row);
+  res
+    .setHeader('Content-Disposition', `attachment; filename="aurora-integracja-${partner}.json"`)
+    .json({
+      format: 'aurora-integration-profile/1',
+      partner,
+      mode: row.mode,
+      baseUrl: row.baseUrl,
+      timeoutMs: row.timeoutMs,
+      profile,
+    });
+});
+// Podgląd bez wysyłania: jak wyglądałoby żądanie do partnera i jak hotel odczytałby
+// przykładową odpowiedź. Pozwala sprawdzić profil przed zapisaniem.
+integrationRouter.post('/admin/integrations/:partner/preview', admin, (req, res) => {
+  const partner = partnerSchema.parse(req.params.partner);
+  const input = z
+    .object({
+      operation: z.string().min(1).max(50),
+      profile: profileSchema.optional(),
+      vars: z.record(z.string().max(100), z.string().max(500)).optional(),
+      body: z.record(z.string().max(100), z.unknown()).optional(),
+      response: z.unknown().optional(),
+    })
+    .strict()
+    .parse(req.body);
+  const row = get<Integration>('SELECT * FROM integrations WHERE partner=?', partner)!;
+  if (input.profile) validateProfile(partner, input.profile);
+  const connection = input.profile ? { ...row, profile: JSON.stringify(input.profile) } : row;
+  const profile = effectiveProfile(partner, connection);
+  const op = operationsFor(partner).find((x) => x.id === input.operation);
+  if (!op)
+    throw new IntegrationError(
+      400,
+      'UNKNOWN_PARTNER_OPERATION',
+      `Partner ${partner} nie ma operacji ${input.operation}.`,
+    );
+  const request = prepareRequest(
+    partner,
+    connection,
+    op.id,
+    { ...op.sample.vars, ...input.vars },
+    input.body ?? op.sample.body,
+    { maskSecret: true, profile },
   );
+  const base = row.baseUrl.replace(/\/$/, '') || 'https://partner.example';
+  const result: Record<string, unknown> = {
+    operation: op.id,
+    request: {
+      method: request.method,
+      url: `${base}${request.path}`,
+      headers: { Accept: 'application/json', ...request.headers },
+      body: request.body ?? null,
+    },
+  };
+  if (input.response !== undefined) {
+    const mapped = readResponse(partner, connection, op.id, input.response, profile);
+    const check = responseSchemaFor(partner, op.id).safeParse(mapped);
+    result.response = {
+      mapped,
+      valid: check.success,
+      problems: check.success
+        ? []
+        : check.error.issues.map((i) => `${i.path.join('.') || '(całość)'}: ${i.message}`),
+    };
+  }
+  res.json(result);
 });
 integrationRouter.patch('/admin/integrations/:partner', admin, (req, res) => {
   const partner = partnerSchema.parse(req.params.partner);
@@ -83,6 +171,8 @@ integrationRouter.patch('/admin/integrations/:partner', admin, (req, res) => {
         .optional(),
       timeoutMs: z.number().int().min(1000).max(30000).optional(),
       authHeader: z.enum(['X-API-Key', 'Authorization']).optional(),
+      // null przywraca domyślny kontrakt.
+      profile: profileSchema.nullable().optional(),
       demoScenario: z
         .enum([
           'normal',
@@ -107,17 +197,24 @@ integrationRouter.patch('/admin/integrations/:partner', admin, (req, res) => {
         ? 'Nie można wyłączyć D: są aktywne pobyty z voucherem albo niepotwierdzone rozliczenia w D.'
         : `Nie można wyłączyć ${partner}: są aktywne lub niewyjaśnione usługi tego partnera.`,
     );
+  if (input.profile) validateProfile(partner, input.profile);
   const merged = {
     ...old,
     ...input,
     enabled: input.enabled === undefined ? old.enabled : Number(input.enabled),
     secret: old.secret,
+    profile:
+      input.profile === undefined
+        ? old.profile
+        : input.profile === null
+          ? '{}'
+          : JSON.stringify(input.profile),
   };
   if (input.secret !== undefined && input.secret !== '••••••••')
     merged.secret = input.secret ? protect(input.secret) : '';
   if (merged.mode === 'real' || merged.baseUrl) validateBaseUrl(merged.baseUrl);
   run(
-    'UPDATE integrations SET mode=?,enabled=?,baseUrl=?,secret=?,timeoutMs=?,authHeader=?,demoScenario=? WHERE partner=?',
+    'UPDATE integrations SET mode=?,enabled=?,baseUrl=?,secret=?,timeoutMs=?,authHeader=?,demoScenario=?,profile=? WHERE partner=?',
     merged.mode,
     merged.enabled,
     merged.baseUrl,
@@ -125,6 +222,7 @@ integrationRouter.patch('/admin/integrations/:partner', admin, (req, res) => {
     merged.timeoutMs,
     merged.authHeader,
     merged.demoScenario,
+    merged.profile,
     partner,
   );
   audit(req.actor!, 'integration.configure', partner, {
@@ -132,9 +230,7 @@ integrationRouter.patch('/admin/integrations/:partner', admin, (req, res) => {
     enabled: Boolean(merged.enabled),
     changedFields: Object.keys(input),
   });
-  res.json(
-    publicIntegration(get<Integration>('SELECT * FROM integrations WHERE partner=?', partner)!),
-  );
+  res.json(integrationDetails(partner));
 });
 integrationRouter.post('/admin/integrations/:partner/test', admin, async (req, res) => {
   const partner = partnerSchema.parse(req.params.partner);
