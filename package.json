@@ -37,6 +37,7 @@
     "zod": "^4.1.0"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "1.56.1",
     "@types/express": "^5.0.0",
     "@types/luxon": "^3.7.0",
