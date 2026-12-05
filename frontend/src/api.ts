@@ -121,3 +121,14 @@ export function warsawInstant(local: string): string {
   }
   throw new Error('Ta godzina nie występuje w Warszawie przy zmianie czasu. Wybierz inną.');
 }
+
+/** Komunikaty błędów przypisane do pól formularza (`error.fields` z odpowiedzi API). */
+export function fieldErrors(error: unknown): Record<string, string> {
+  if (!(error instanceof ApiError)) return {};
+  const out: Record<string, string> = {};
+  for (const [field, value] of Object.entries(error.fields)) {
+    const text = Array.isArray(value) ? value[0] : value;
+    if (typeof text === 'string' && text) out[field] = text;
+  }
+  return out;
+}

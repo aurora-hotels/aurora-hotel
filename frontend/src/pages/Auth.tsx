@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { BedDouble } from 'lucide-react';
-import { post, errorMessage } from '../api';
+import { post, errorMessage, fieldErrors } from '../api';
 import { useAuth } from '../auth';
 import { Field, Notice, Submit } from '../components';
 
@@ -10,12 +10,14 @@ export default function AuthPage({ register = false }: { register?: boolean }) {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const [busy, setBusy] = useState(false),
-    [error, setError] = useState('');
+    [error, setError] = useState(''),
+    [fields, setFields] = useState<Record<string, string>>({});
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     setBusy(true);
     setError('');
+    setFields({});
     try {
       const payload = {
         email: String(form.get('email')),
@@ -28,6 +30,7 @@ export default function AuthPage({ register = false }: { register?: boolean }) {
       navigate(next?.startsWith('/') && !next.startsWith('//') ? next : '/reservations');
     } catch (e) {
       setError(errorMessage(e));
+      setFields(fieldErrors(e));
     } finally {
       setBusy(false);
     }
@@ -55,15 +58,16 @@ export default function AuthPage({ register = false }: { register?: boolean }) {
         <Notice error={error} />
         <form onSubmit={submit} className="stack">
           {register && (
-            <Field label="Imię i nazwisko">
+            <Field label="Imię i nazwisko" error={fields.name}>
               <input name="name" autoComplete="name" minLength={2} maxLength={120} required />
             </Field>
           )}
-          <Field label="Adres e-mail">
+          <Field label="Adres e-mail" error={fields.email}>
             <input name="email" type="email" autoComplete="email" maxLength={254} required />
           </Field>
           <Field
             label="Hasło"
+            error={fields.password}
             hint={
               register
                 ? 'Minimum 10 znaków. Nie używaj hasła ze swojego prywatnego konta.'
