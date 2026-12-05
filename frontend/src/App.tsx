@@ -1,4 +1,4 @@
-import { Component, useCallback, useEffect, useState, type ReactNode } from 'react';
+import { Component, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   BrowserRouter,
   Link,
@@ -24,7 +24,7 @@ import {
 } from 'lucide-react';
 import { api, ApiError, errorMessage, post } from './api';
 import { AuthContext, isStaff, useAuth } from './auth';
-import { Loading, Notice } from './components';
+import { DisplaySettings, Loading, Notice } from './components';
 import type { User } from './types';
 import AuthPage from './pages/Auth';
 import RoomsPage from './pages/Rooms';
@@ -100,15 +100,49 @@ function Protected({ admin = false }: { admin?: boolean }) {
   if (admin && user.role !== 'admin') return <Navigate to="/reservations" replace />;
   return <Outlet />;
 }
+const PAGE_NAMES: [RegExp, string][] = [
+  [/^\/(rooms)?$/, 'Pokoje i pobyt'],
+  [/^\/login$/, 'Logowanie'],
+  [/^\/register$/, 'Zakładanie konta'],
+  [/^\/reservations$/, 'Rezerwacje'],
+  [/^\/reservations\/.+/, 'Szczegóły pobytu'],
+  [/^\/profile$/, 'Mój profil'],
+  [/^\/admin\/offer$/, 'Oferta hotelu'],
+  [/^\/admin\/users$/, 'Konta i role'],
+  [/^\/admin\/integrations$/, 'Integracje i API'],
+  [/^\/admin\/settings$/, 'Ustawienia hotelu'],
+  [/^\/admin\/audit$/, 'Historia operacji'],
+];
+// Tytuł karty przeglądarki mówi, na której stronie jest użytkownik (WCAG 2.4.2).
+function pageName(path: string) {
+  return PAGE_NAMES.find(([pattern]) => pattern.test(path))?.[1] ?? 'Nie znaleziono strony';
+}
 function Layout() {
   const { user, refreshUser } = useAuth(),
     location = useLocation();
   const [menu, setMenu] = useState(false),
     [busy, setBusy] = useState(false),
     [error, setError] = useState('');
+  // Ostatnia ścieżka, dla której ustawiliśmy fokus; przy pierwszym wejściu na stronę fokus
+  // zostaje na początku dokumentu, żeby pierwszy Tab trafił w link „Przejdź do treści”.
+  const lastPath = useRef(location.pathname);
   useEffect(() => {
     setMenu(false);
     window.scrollTo(0, 0);
+    document.title = `${pageName(location.pathname)} — Aurora Hotels`;
+    if (lastPath.current === location.pathname) return;
+    lastPath.current = location.pathname;
+    // Po przejściu na inną stronę fokus trafia na jej nagłówek: czytnik ekranu ogłasza nową
+    // stronę, a użytkownik klawiatury zaczyna od treści, nie od początku menu.
+    const timer = setTimeout(() => {
+      const target =
+        document.querySelector<HTMLElement>('#main-content h1') ??
+        document.getElementById('main-content');
+      if (!target) return;
+      if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
+      target.focus({ preventScroll: true });
+    }, 60);
+    return () => clearTimeout(timer);
   }, [location.pathname]);
   async function logout() {
     setBusy(true);
@@ -211,47 +245,50 @@ function Layout() {
               </strong>
             </span>
           </div>
-          {user ? (
-            <div className="user-menu">
-              <Link className="user-link" to="/profile">
-                <span className="avatar">
-                  {user.name
-                    .split(' ')
-                    .map((s) => s[0])
-                    .slice(0, 2)
-                    .join('')}
-                </span>
-                <span>
-                  {user.name}
-                  <small>
-                    {user.role === 'admin'
-                      ? 'Administrator'
-                      : user.role === 'receptionist'
-                        ? 'Recepcja'
-                        : 'Konto gościa'}
-                  </small>
-                </span>
-              </Link>
-              <button
-                className="icon-button logout"
-                aria-label="Wyloguj się"
-                title="Wyloguj się"
-                disabled={busy}
-                onClick={logout}
-              >
-                <LogOut size={18} />
-              </button>
-            </div>
-          ) : (
-            <div className="row-actions">
-              <Link className="text-button" to="/login">
-                Zaloguj się
-              </Link>
-              <Link className="button primary small-button" to="/register">
-                Załóż konto
-              </Link>
-            </div>
-          )}
+          <div className="topbar-right">
+            <DisplaySettings />
+            {user ? (
+              <div className="user-menu">
+                <Link className="user-link" to="/profile">
+                  <span className="avatar">
+                    {user.name
+                      .split(' ')
+                      .map((s) => s[0])
+                      .slice(0, 2)
+                      .join('')}
+                  </span>
+                  <span>
+                    {user.name}
+                    <small>
+                      {user.role === 'admin'
+                        ? 'Administrator'
+                        : user.role === 'receptionist'
+                          ? 'Recepcja'
+                          : 'Konto gościa'}
+                    </small>
+                  </span>
+                </Link>
+                <button
+                  className="icon-button logout"
+                  aria-label="Wyloguj się"
+                  title="Wyloguj się"
+                  disabled={busy}
+                  onClick={logout}
+                >
+                  <LogOut size={18} />
+                </button>
+              </div>
+            ) : (
+              <div className="row-actions">
+                <Link className="text-button" to="/login">
+                  Zaloguj się
+                </Link>
+                <Link className="button primary small-button" to="/register">
+                  Załóż konto
+                </Link>
+              </div>
+            )}
+          </div>
         </header>
         <main id="main-content" className="main-content">
           <Notice error={error} />

@@ -2647,3 +2647,178 @@ td details summary {
     gap: 0;
   }
 }
+
+/* ---------------------------------------------------------------------------
+   Projektowanie uniwersalne: ustawienia wyświetlania wybierane przez użytkownika.
+   Wartości zapisuje komponent DisplaySettings w atrybutach elementu <html>.
+   --------------------------------------------------------------------------- */
+html[data-text-size='large'] {
+  font-size: 100%;
+}
+html[data-text-size='xlarge'] {
+  font-size: 115%;
+}
+html[data-motion='reduced'] *,
+html[data-motion='reduced'] *::before,
+html[data-motion='reduced'] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  scroll-behavior: auto !important;
+  transition: none !important;
+}
+/* Odnośniki w tekście są podkreślone, żeby nie odróżniał ich wyłącznie kolor (WCAG 1.4.1). */
+.main-content p a,
+.main-content li a,
+.main-content td a:not(.button),
+.notice a {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+/* Pola z błędem: obramowanie i ikona w komunikacie, nie tylko kolor. */
+.field input[aria-invalid='true'],
+.field select[aria-invalid='true'],
+.field textarea[aria-invalid='true'] {
+  border-color: var(--danger);
+  border-width: 2px;
+}
+.field-error {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  color: var(--danger);
+  font-size: 0.9286rem;
+  font-weight: 600;
+}
+.display-settings {
+  position: relative;
+}
+.display-settings > summary {
+  list-style: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 600;
+  cursor: pointer;
+}
+.display-settings > summary::-webkit-details-marker {
+  display: none;
+}
+.display-settings-panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 30;
+  width: min(320px, calc(100vw - 32px));
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid #5b6867;
+  border-radius: 10px;
+  background: var(--paper);
+  box-shadow: 0 12px 30px rgb(24 62 66 / 18%);
+}
+.display-settings fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.display-settings legend {
+  font-weight: 700;
+  color: var(--ink);
+  margin-bottom: 4px;
+}
+.display-settings label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 8px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.display-settings label:hover {
+  background: #f1f3ee;
+}
+.display-settings input[type='radio'] {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--ink);
+}
+/* Wysoki kontrast: czarny tekst na białym tle, wyraźne obramowania, bez cieni i półprzezroczystości.
+   Włącza się sam, gdy system prosi o większy kontrast, albo z ustawień wyświetlania. */
+html[data-contrast='high'] {
+  --ink: #000;
+  --muted: #1d1d1d;
+  --line: #000;
+  --danger: #8b0000;
+  color: #000;
+  background: #fff;
+}
+html[data-contrast='high'] body *:not(svg):not(svg *) {
+  color: #000 !important;
+  background-color: #fff !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+  border-color: #000 !important;
+  opacity: 1 !important;
+}
+html[data-contrast='high'] .button.primary,
+html[data-contrast='high'] .nav-link.active,
+html[data-contrast='high'] .badge,
+html[data-contrast='high'] .skip-link,
+html[data-contrast='high'] .button.primary *,
+html[data-contrast='high'] .nav-link.active *,
+html[data-contrast='high'] .badge * {
+  color: #fff !important;
+  background-color: #000 !important;
+}
+html[data-contrast='high'] a:not(.button):not(.nav-link):not(.brand) {
+  text-decoration: underline !important;
+}
+html[data-contrast='high'] .button,
+html[data-contrast='high'] input,
+html[data-contrast='high'] select,
+html[data-contrast='high'] textarea,
+html[data-contrast='high'] .card,
+html[data-contrast='high'] .room-card,
+html[data-contrast='high'] .package-card {
+  border: 2px solid #000 !important;
+}
+html[data-contrast='high'] :focus-visible:not(h1):not(main) {
+  outline: 3px solid #000 !important;
+  outline-offset: 3px !important;
+}
+@media (forced-colors: active) {
+  .button,
+  .badge,
+  .display-settings > summary {
+    border: 1px solid ButtonText;
+  }
+}
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.empty .empty-title {
+  font-family: inherit;
+  font-size: 1.2143rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 1.4;
+}
+/* Nagłówek i treść dostają fokus programowo po zmianie strony; to nie są kontrolki,
+   więc nie rysujemy wokół nich ramki. */
+#main-content:focus,
+#main-content h1:focus {
+  outline: none;
+}
