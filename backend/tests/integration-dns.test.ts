@@ -18,6 +18,9 @@ let transport: typeof import('../src/integrations/transport.js');
 let store: typeof import('../src/integrations/store.js');
 let database: typeof import('../src/db.js');
 let calls = 0;
+let profile: typeof import('../src/integrations/profile.js');
+const send = (c: Integration, path: string, method: 'GET' | 'POST', body?: unknown) =>
+  transport.requestJson(c, profile.requestForPath(c, method, path, body));
 let port: number;
 const connection = (timeoutMs = 100): Integration => ({
   partner: 'A',
@@ -27,12 +30,14 @@ const connection = (timeoutMs = 100): Integration => ({
   secret: '',
   timeoutMs,
   authHeader: 'X-API-Key',
+  profile: '{}',
   demoScenario: 'normal',
   lastTestAt: null,
   lastTestResult: null,
 });
 beforeAll(async () => {
   transport = await import('../src/integrations/transport.js');
+  profile = await import('../src/integrations/profile.js');
   store = await import('../src/integrations/store.js');
   database = await import('../src/db.js');
   server = createServer((req, res) => {
@@ -63,7 +68,7 @@ describe('Wspólny budżet DNS i HTTP', () => {
     vi.useFakeTimers();
     lookupMock.mockImplementation(() => new Promise(() => {}));
     const before = calls;
-    const pending = transport.requestJson(connection(100), '/bookings', 'POST', {});
+    const pending = send(connection(100), '/bookings', 'POST', {});
     const assertion = expect(pending).rejects.toMatchObject({
       code: 'PARTNER_TIMEOUT',
       uncertain: false,
@@ -80,7 +85,7 @@ describe('Wspólny budżet DNS i HTTP', () => {
           setTimeout(() => resolve([{ address: '127.0.0.1', family: 4 }]), 80),
         ),
     );
-    const pending = transport.requestJson(connection(100), '/wait', 'POST', {});
+    const pending = send(connection(100), '/wait', 'POST', {});
     const assertion = expect(pending).rejects.toMatchObject({
       code: 'PARTNER_TIMEOUT',
       uncertain: true,
@@ -93,7 +98,7 @@ describe('Wspólny budżet DNS i HTTP', () => {
     lookupMock.mockResolvedValue([{ address: '127.0.0.1', family: 4 }]);
     const before = calls;
     await expect(
-      transport.requestJson(connection(1000), '/redirect', 'POST', {
+      send(connection(1000), '/redirect', 'POST', {
         operationId: 'redirect-operation',
       }),
     ).rejects.toMatchObject({ code: 'PARTNER_RESPONSE_ERROR', uncertain: true });
@@ -103,7 +108,7 @@ describe('Wspólny budżet DNS i HTTP', () => {
     'wysyła pojedynczy prefix Bearer dla %s',
     async (secret) => {
       lookupMock.mockResolvedValue([{ address: '127.0.0.1', family: 4 }]);
-      const result = await transport.requestJson(
+      const result = await send(
         { ...connection(1000), authHeader: 'Authorization', secret: store.protect(secret) },
         '/headers',
         'GET',

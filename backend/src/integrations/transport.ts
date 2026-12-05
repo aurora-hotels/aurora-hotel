@@ -3,7 +3,7 @@ import { isIP } from 'node:net';
 import http from 'node:http';
 import https from 'node:https';
 import { config } from '../config.js';
-import { reveal } from './store.js';
+import type { PreparedRequest } from './profile.js';
 import { IntegrationError, type Integration } from './types.js';
 
 // Sprawdzamy host przy każdym połączeniu i używamy tego samego wyniku DNS w żądaniu.
@@ -88,10 +88,9 @@ async function resolveHost(host: string, timeoutMs: number) {
 }
 export async function requestJson(
   connection: Integration,
-  path: string,
-  method: 'GET' | 'POST',
-  body?: unknown,
+  request: PreparedRequest,
 ): Promise<unknown> {
+  const { method, path, body, write } = request;
   const startedAt = Date.now();
   const base = validateBaseUrl(connection.baseUrl);
   const url = new URL(`${base.pathname.replace(/\/$/, '')}${path}`, base.origin);
@@ -125,14 +124,11 @@ export async function requestJson(
       if (error) reject(error);
       else resolve(value);
     };
-    const headers: Record<string, string | number> = { Accept: 'application/json' };
-    if (connection.secret) {
-      const secret = reveal(connection.secret);
-      headers[connection.authHeader] =
-        connection.authHeader === 'Authorization' && !secret.startsWith('Bearer ')
-          ? `Bearer ${secret}`
-          : secret;
-    }
+    // Nagłówki z profilu (logowanie, dodatkowe nagłówki grupy) przygotował profile.ts.
+    const headers: Record<string, string | number> = {
+      Accept: 'application/json',
+      ...request.headers,
+    };
     if (payload) {
       headers['Content-Type'] = 'application/json';
       headers['Content-Length'] = Buffer.byteLength(payload);
@@ -150,8 +146,8 @@ export async function requestJson(
         // Nie podążamy za przekierowaniem: mogłoby przekazać sekret innemu hostowi.
         if (status < 200 || status >= 300) {
           res.resume();
-          // Przekierowanie po POST może wskazywać wynik już wykonanego zapisu.
-          const uncertain = method !== 'GET' && (status >= 500 || status < 400 || status === 408);
+          // Przekierowanie po zapisie może wskazywać wynik już wykonanego zapisu.
+          const uncertain = write && (status >= 500 || status < 400 || status === 408);
           finish(
             new IntegrationError(
               status === 404 ? 404 : 503,
@@ -172,7 +168,7 @@ export async function requestJson(
                 503,
                 'PARTNER_INVALID_RESPONSE',
                 'Odpowiedź partnera jest za duża.',
-                method !== 'GET',
+                write,
               ),
             );
             req.destroy();
@@ -180,14 +176,16 @@ export async function requestJson(
         });
         res.on('end', () => {
           try {
-            finish(undefined, JSON.parse(Buffer.concat(chunks).toString('utf8')));
+            const text = Buffer.concat(chunks).toString('utf8');
+            // Pusta odpowiedź (np. 204 po DELETE) to pusty obiekt; profil może go uzupełnić.
+            finish(undefined, text.trim() ? JSON.parse(text) : {});
           } catch {
             finish(
               new IntegrationError(
                 503,
                 'PARTNER_INVALID_RESPONSE',
                 'Partner zwrócił niepoprawny JSON.',
-                method !== 'GET',
+                write,
               ),
             );
           }
@@ -198,7 +196,7 @@ export async function requestJson(
               503,
               'PARTNER_UNAVAILABLE',
               'Połączenie z partnerem zostało przerwane.',
-              method !== 'GET',
+              write,
             ),
           ),
         );
@@ -211,7 +209,7 @@ export async function requestJson(
             503,
             'PARTNER_TIMEOUT',
             'Partner nie odpowiedział w wyznaczonym czasie.',
-            method !== 'GET',
+            write,
           ),
         );
         req.destroy();
@@ -224,7 +222,7 @@ export async function requestJson(
           503,
           'PARTNER_UNAVAILABLE',
           'Nie udało się połączyć z partnerem.',
-          method !== 'GET',
+          write,
         ),
       ),
     );

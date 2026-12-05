@@ -51,6 +51,9 @@ export function initIntegrations() {
     !all<{ name: string }>('PRAGMA table_info(integrations)').some((c) => c.name === 'lastTestOk')
   )
     db.exec('ALTER TABLE integrations ADD COLUMN lastTestOk INTEGER');
+  // Profil połączenia: ścieżki, logowanie, nagłówki i mapowanie pól dla API danej grupy.
+  if (!all<{ name: string }>('PRAGMA table_info(integrations)').some((c) => c.name === 'profile'))
+    db.exec("ALTER TABLE integrations ADD COLUMN profile TEXT NOT NULL DEFAULT '{}'");
   for (const partner of ['A', 'B', 'D'])
     run('INSERT OR IGNORE INTO integrations(partner) VALUES (?)', partner);
   run(
@@ -69,8 +72,15 @@ export function integration(partner: Partner): Integration {
 }
 export function publicIntegration(row: Integration & { lastTestOk?: number | null }) {
   const { secret, lastTestOk: _lastTestOk, ...rest } = row;
+  let profile: unknown = {};
+  try {
+    profile = JSON.parse(row.profile || '{}');
+  } catch {
+    // Uszkodzony profil traktujemy jak pusty: obowiązuje domyślny kontrakt.
+  }
   return {
     ...rest,
+    profile,
     enabled: Boolean(row.enabled),
     hasSecret: Boolean(secret),
     secret: secret ? '••••••••' : '',

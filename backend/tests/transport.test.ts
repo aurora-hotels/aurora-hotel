@@ -18,6 +18,10 @@ let transport: typeof import('../src/integrations/transport.js');
 let store: typeof import('../src/integrations/store.js');
 let db: typeof import('../src/db.js');
 let redirectedCalls = 0;
+let profile: typeof import('../src/integrations/profile.js');
+// Żądanie pod dowolną ścieżkę: logowanie dokłada profil połączenia, jak w aplikacji.
+const send = (c: Integration, path: string, method: 'GET' | 'POST', body?: unknown) =>
+  transport.requestJson(c, profile.requestForPath(c, method, path, body));
 const connection = (host = '127.0.0.1', extra: Partial<Integration> = {}): Integration => ({
   partner: 'A',
   mode: 'real',
@@ -26,6 +30,7 @@ const connection = (host = '127.0.0.1', extra: Partial<Integration> = {}): Integ
   secret: '',
   timeoutMs: 500,
   authHeader: 'X-API-Key',
+  profile: '{}',
   demoScenario: 'normal',
   lastTestAt: null,
   lastTestResult: null,
@@ -33,6 +38,7 @@ const connection = (host = '127.0.0.1', extra: Partial<Integration> = {}): Integ
 });
 beforeAll(async () => {
   transport = await import('../src/integrations/transport.js');
+  profile = await import('../src/integrations/profile.js');
   store = await import('../src/integrations/store.js');
   db = await import('../src/db.js');
   server = createServer((req, res) => {
@@ -88,7 +94,7 @@ describe('Rzeczywisty transport HTTP do lokalnego partnera kontraktowego', () =>
   it.each(['127.0.0.1', 'localhost'])(
     'przesyła JSON i zaszyfrowany klucz przez %s',
     async (host) => {
-      const result = await transport.requestJson(
+      const result = await send(
         connection(host, { secret: store.protect('test-partner-secret') }),
         '/echo',
         'POST',
@@ -105,26 +111,23 @@ describe('Rzeczywisty transport HTTP do lokalnego partnera kontraktowego', () =>
   );
   it('nie przekazuje sekretu przez przekierowanie', async () => {
     await expect(
-      transport.requestJson(
-        connection('127.0.0.1', { secret: store.protect('private-token') }),
-        '/redirect',
-        'GET',
-      ),
+      send(connection('127.0.0.1', { secret: store.protect('private-token') }), '/redirect', 'GET'),
     ).rejects.toMatchObject({ code: 'PARTNER_RESPONSE_ERROR' });
     expect(redirectedCalls).toBe(0);
   });
   it('błędny JSON po zapisie oznacza nieznany wynik operacji', async () => {
-    await expect(
-      transport.requestJson(connection(), '/bad-json', 'POST', {}),
-    ).rejects.toMatchObject({ code: 'PARTNER_INVALID_RESPONSE', uncertain: true });
+    await expect(send(connection(), '/bad-json', 'POST', {})).rejects.toMatchObject({
+      code: 'PARTNER_INVALID_RESPONSE',
+      uncertain: true,
+    });
   });
   it('timeout zapisu zachowuje informację o niepewnym wyniku', async () => {
     await expect(
-      transport.requestJson(connection('127.0.0.1', { timeoutMs: 40 }), '/timeout', 'POST', {}),
+      send(connection('127.0.0.1', { timeoutMs: 40 }), '/timeout', 'POST', {}),
     ).rejects.toMatchObject({ code: 'PARTNER_TIMEOUT', uncertain: true });
   });
   it('niedostępność odczytu nie jest niepewnym zapisem', async () => {
-    await expect(transport.requestJson(connection(), '/unavailable', 'GET')).rejects.toMatchObject({
+    await expect(send(connection(), '/unavailable', 'GET')).rejects.toMatchObject({
       code: 'PARTNER_RESPONSE_ERROR',
       uncertain: false,
     });
@@ -143,7 +146,7 @@ describe('Rzeczywisty transport HTTP do lokalnego partnera kontraktowego', () =>
   it('blokuje prywatny adres bez osobnej zgody konfiguracyjnej', async () => {
     process.env.ALLOW_PRIVATE_PARTNER_HOSTS = '';
     try {
-      await expect(transport.requestJson(connection(), '/echo', 'GET')).rejects.toMatchObject({
+      await expect(send(connection(), '/echo', 'GET')).rejects.toMatchObject({
         code: 'PRIVATE_ADDRESS_DENIED',
       });
     } finally {

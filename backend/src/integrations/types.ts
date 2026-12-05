@@ -8,6 +8,8 @@ export interface Integration {
   secret: string;
   timeoutMs: number;
   authHeader: string;
+  /** Profil połączenia w JSON (docs/api/konfiguracja-integracji.md); pusty = domyślny kontrakt. */
+  profile: string;
   demoScenario: string;
   lastTestAt: string | null;
   lastTestResult: string | null;

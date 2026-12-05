@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { all, get, run, transaction } from '../db.js';
 import { integration } from './store.js';
 import { requestJson } from './transport.js';
+import { effectiveProfile, prepareRequest, readResponse } from './profile.js';
 import { IntegrationError, type Partner, type RemoteBooking, type VoucherResult } from './types.js';
 
 const stamp = z.string().datetime({ offset: true });
@@ -44,6 +45,22 @@ const availabilitySchema = z.object({
     z.object({ offerId: z.string(), startsAt: stamp, endsAt: stamp, available: z.boolean() }),
   ),
 });
+const healthSchema = z.object({ ok: z.literal(true) });
+/** Kształt odpowiedzi, którego hotel oczekuje po mapowaniu pól; używa go też podgląd profilu. */
+export function responseSchemaFor(partner: Partner, operation: string): z.ZodTypeAny {
+  const schemas: Record<string, z.ZodTypeAny> = {
+    health: healthSchema,
+    offers: offersSchema,
+    availability: availabilitySchema,
+    createBooking: bookingSchema,
+    bookingStatus: bookingSchema,
+    operationStatus: partner === 'D' ? completionSchema : bookingSchema,
+    cancelBooking: bookingSchema,
+    voucherCheck: voucherSchema,
+    voucherComplete: completionSchema,
+  };
+  return schemas[operation] ?? z.unknown();
+}
 export const DEMO_OFFERS = {
   A: [
     { id: 'A-MASSAGE', name: 'Masaż relaksacyjny', durationMinutes: 60 },
@@ -77,35 +94,54 @@ function fault(scenario: string, mutation: boolean, after = false) {
       mutation,
     );
 }
+// Wywołanie operacji u partnera według jego profilu połączenia (profile.ts):
+// ścieżka i metoda, logowanie, nagłówki, nazwy pól w żądaniu i w odpowiedzi.
 async function real<T>(
   partner: Partner,
-  path: string,
-  method: 'GET' | 'POST',
+  operation: string,
+  vars: Record<string, string>,
   schema: z.ZodType<T>,
-  body?: unknown,
+  body?: object,
 ): Promise<T> {
   const connection = integration(partner);
+  const profile = effectiveProfile(partner, connection);
+  const request = prepareRequest(
+    partner,
+    connection,
+    operation,
+    vars,
+    body as Record<string, unknown> | undefined,
+    { profile },
+  );
   // Tylko odczyt można automatycznie powtórzyć. Dla zapisu ID operacji zapisuje serwis.
   for (let attempt = 0; ; attempt++) {
     try {
-      const response = await requestJson(connection, path, method, body);
+      const response = readResponse(
+        partner,
+        connection,
+        operation,
+        await requestJson(connection, request),
+        profile,
+      );
       const parsed = schema.safeParse(response);
       if (!parsed.success)
         throw new IntegrationError(
           503,
           'PARTNER_INVALID_RESPONSE',
-          'Odpowiedź partnera nie pasuje do umówionego kontraktu.',
-          method !== 'GET',
+          `Odpowiedź partnera na operację ${operation} nie pasuje do kontraktu. Sprawdź mapowanie pól w profilu połączenia.`,
+          request.write,
         );
       return parsed.data;
     } catch (e) {
       if (
-        method === 'GET' &&
-        attempt === 0 &&
+        !request.write &&
+        attempt < profile.retries &&
         e instanceof IntegrationError &&
         ['PARTNER_TIMEOUT', 'PARTNER_UNAVAILABLE'].includes(e.code)
-      )
+      ) {
+        if (profile.retryDelayMs) await new Promise((r) => setTimeout(r, profile.retryDelayMs));
         continue;
+      }
       throw e;
     }
   }
@@ -132,12 +168,12 @@ export async function testConnection(partner: Partner) {
     fault(config.demoScenario, false);
     return { ok: true, mode: 'demo', message: `Symulator ${partner} odpowiada.` };
   }
-  await real(partner, '/health', 'GET', z.object({ ok: z.literal(true) }));
+  await real(partner, 'health', {}, healthSchema);
   return { ok: true, mode: 'real', message: `Serwer ${partner} odpowiada.` };
 }
 export async function catalog(partner: 'A' | 'B') {
   const config = integration(partner);
-  if (config.mode === 'real') return real(partner, '/offers', 'GET', offersSchema);
+  if (config.mode === 'real') return real(partner, 'offers', {}, offersSchema);
   fault(config.demoScenario, false);
   return { items: DEMO_OFFERS[partner] };
 }
@@ -149,12 +185,7 @@ export async function availability(
 ) {
   const config = integration(partner);
   if (config.mode === 'real')
-    return real(
-      partner,
-      `/availability?${new URLSearchParams({ offerId, startsAt, endsAt })}`,
-      'GET',
-      availabilitySchema,
-    );
+    return real(partner, 'availability', { offerId, startsAt, endsAt }, availabilitySchema);
   fault(config.demoScenario, false);
   return {
     items: [
@@ -182,7 +213,8 @@ export async function createBooking(
   body: BookingRequest,
 ): Promise<RemoteBooking> {
   const config = integration(partner);
-  if (config.mode === 'real') return real(partner, '/bookings', 'POST', bookingSchema, body);
+  if (config.mode === 'real')
+    return real(partner, 'createBooking', { operationId: body.operationId }, bookingSchema, body);
   const existing = saved<RemoteBooking>(partner, body.operationId);
   if (existing) return existing;
   fault(config.demoScenario, true);
@@ -205,14 +237,9 @@ export async function bookingStatus(
 ): Promise<RemoteBooking> {
   const config = integration(partner);
   if (config.mode === 'real')
-    return real(
-      partner,
-      externalId
-        ? `/bookings/${encodeURIComponent(externalId)}`
-        : `/operations/${encodeURIComponent(operationId)}`,
-      'GET',
-      bookingSchema,
-    );
+    return externalId
+      ? real(partner, 'bookingStatus', { externalId, operationId }, bookingSchema)
+      : real(partner, 'operationStatus', { operationId }, bookingSchema);
   fault(config.demoScenario, false);
   let result = saved<RemoteBooking>(partner, operationId);
   if (!result && externalId)
@@ -241,13 +268,9 @@ export async function cancelBooking(
 ): Promise<RemoteBooking> {
   const config = integration(partner);
   if (config.mode === 'real')
-    return real(
-      partner,
-      `/bookings/${encodeURIComponent(externalId)}/cancel`,
-      'POST',
-      bookingSchema,
-      { operationId },
-    );
+    return real(partner, 'cancelBooking', { externalId, operationId }, bookingSchema, {
+      operationId,
+    });
   const existing = saved<RemoteBooking>(partner, operationId);
   if (existing) return existing;
   fault(config.demoScenario, true);
@@ -282,7 +305,8 @@ export interface VoucherRequest {
 }
 export async function checkVoucher(body: VoucherRequest): Promise<VoucherResult> {
   const config = integration('D');
-  if (config.mode === 'real') return real('D', '/vouchers/check', 'POST', voucherSchema, body);
+  if (config.mode === 'real')
+    return real('D', 'voucherCheck', { reference: body.reference }, voucherSchema, body);
   fault(config.demoScenario, false);
   const row = get<{
     reference: string;
@@ -319,7 +343,13 @@ export interface CompletionRequest {
 export async function completeVoucher(body: CompletionRequest): Promise<Completion> {
   const config = integration('D');
   if (config.mode === 'real')
-    return real('D', '/vouchers/complete', 'POST', completionSchema, body);
+    return real(
+      'D',
+      'voucherComplete',
+      { reference: body.reference, operationId: body.operationId },
+      completionSchema,
+      body,
+    );
   const old = saved<Completion>('D', body.operationId);
   if (old) return old;
   fault(config.demoScenario, true);
@@ -366,7 +396,7 @@ export async function completeVoucher(body: CompletionRequest): Promise<Completi
 export async function completionStatus(operationId: string): Promise<Completion> {
   const config = integration('D');
   if (config.mode === 'real')
-    return real('D', `/operations/${encodeURIComponent(operationId)}`, 'GET', completionSchema);
+    return real('D', 'operationStatus', { operationId }, completionSchema);
   fault(config.demoScenario, false);
   const result = saved<Completion>('D', operationId);
   if (!result)
