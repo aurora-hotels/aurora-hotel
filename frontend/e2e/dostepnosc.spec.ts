@@ -48,6 +48,7 @@ test('Panel recepcji i administratora spełnia automatycznie sprawdzane kryteria
     '/admin/offer',
     '/admin/users',
     '/admin/integrations',
+    '/admin/integrations/A/api',
     '/admin/settings',
     '/admin/audit',
   ]) {

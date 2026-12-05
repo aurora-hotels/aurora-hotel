@@ -2822,3 +2822,26 @@ html[data-contrast='high'] :focus-visible:not(h1):not(main) {
 #main-content h1:focus {
   outline: none;
 }
+.code-input,
+.code-block {
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 0.8571rem;
+}
+.code-block {
+  max-width: none;
+  margin: 0;
+  padding: 14px;
+  border: 1px solid #7d8a80;
+  border-radius: 8px;
+  background: #f7f8f4;
+  color: #1d2b2c;
+  overflow-x: auto;
+}
+.file-button {
+  position: relative;
+  cursor: pointer;
+}
+.file-button:focus-within {
+  outline: 3px solid #9a5b38;
+  outline-offset: 3px;
+}

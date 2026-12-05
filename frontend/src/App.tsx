@@ -34,6 +34,7 @@ import ProfilePage from './pages/Profile';
 import AdminOfferPage from './pages/AdminOffer';
 import AdminUsersPage from './pages/AdminUsers';
 import AdminIntegrationsPage from './pages/AdminIntegrations';
+import AdminIntegrationApiPage from './pages/AdminIntegrationApi';
 import AdminSettingsPage from './pages/AdminSettings';
 import AdminAuditPage from './pages/AdminAudit';
 
@@ -110,6 +111,7 @@ const PAGE_NAMES: [RegExp, string][] = [
   [/^\/admin\/offer$/, 'Oferta hotelu'],
   [/^\/admin\/users$/, 'Konta i role'],
   [/^\/admin\/integrations$/, 'Integracje i API'],
+  [/^\/admin\/integrations\/[ABD]\/api$/, 'Konfiguracja API partnera'],
   [/^\/admin\/settings$/, 'Ustawienia hotelu'],
   [/^\/admin\/audit$/, 'Historia operacji'],
 ];
@@ -333,6 +335,10 @@ export default function App() {
                 <Route path="admin/offer" element={<AdminOfferPage />} />
                 <Route path="admin/users" element={<AdminUsersPage />} />
                 <Route path="admin/integrations" element={<AdminIntegrationsPage />} />
+                <Route
+                  path="admin/integrations/:partner/api"
+                  element={<AdminIntegrationApiPage />}
+                />
                 <Route path="admin/settings" element={<AdminSettingsPage />} />
                 <Route path="admin/audit" element={<AdminAuditPage />} />
               </Route>

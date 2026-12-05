@@ -109,6 +109,44 @@ export interface Integration {
   authHeader?: 'X-API-Key' | 'Authorization';
   demoScenario?: string;
 }
+export interface IntegrationProfile {
+  auth?: {
+    type: 'header' | 'bearer' | 'basic' | 'query' | 'none';
+    name?: string;
+    username?: string;
+  };
+  headers?: Record<string, string>;
+  idempotencyHeader?: string;
+  retries?: number;
+  retryDelayMs?: number;
+  endpoints?: Record<
+    string,
+    { method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; path?: string }
+  >;
+  responseEnvelope?: string;
+  requestFields?: Record<string, Record<string, string>>;
+  requestExtras?: Record<string, Record<string, string | number | boolean>>;
+  responseFields?: Record<string, Record<string, string>>;
+  statusMap?: Record<string, 'confirmed' | 'completed' | 'cancelled' | 'rejected'>;
+}
+export interface IntegrationOperation {
+  id: string;
+  label: string;
+  method: string;
+  path: string;
+  variables: string[];
+  write: boolean;
+}
+export interface IntegrationDetails extends Integration {
+  profile: IntegrationProfile;
+  effectiveProfile: {
+    auth: { type: string; name: string; username: string };
+    retries: number;
+    retryDelayMs: number;
+    endpoints: Record<string, { method: string; path: string }>;
+  };
+  operations: IntegrationOperation[];
+}
 export interface ApiKey {
   id: string;
   name: string;

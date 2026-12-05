@@ -415,7 +415,14 @@ function authorize(
   headers: Record<string, string>,
   maskSecret = false,
 ) {
-  const secret = connection.secret ? (maskSecret ? '••••••••' : reveal(connection.secret)) : '';
+  // W podglądzie pokazujemy miejsce klucza także wtedy, gdy jeszcze go nie zapisano.
+  const secret = connection.secret
+    ? maskSecret
+      ? '••••••••'
+      : reveal(connection.secret)
+    : maskSecret
+      ? '<brak klucza>'
+      : '';
   if (secret)
     switch (profile.auth.type) {
       case 'header':

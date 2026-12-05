@@ -1,5 +1,16 @@
 import { useState, type FormEvent } from 'react';
-import { BookOpen, Cable, Copy, Edit3, KeyRound, Plus, RefreshCw, ShieldCheck } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import {
+  BookOpen,
+  Cable,
+  Copy,
+  Edit3,
+  KeyRound,
+  Plus,
+  RefreshCw,
+  ShieldCheck,
+  SlidersHorizontal,
+} from 'lucide-react';
 import { api, dateLabel, errorMessage, listItems, patch, post, today, addDays } from '../api';
 import {
   Field,
@@ -130,6 +141,10 @@ export default function AdminIntegrationsPage() {
                   {busy === i.partner ? 'Trwa…' : 'Testuj'}
                 </button>
               </div>
+              <Link className="text-button" to={`/admin/integrations/${i.partner}/api`}>
+                <SlidersHorizontal size={15} aria-hidden="true" />
+                Konfiguracja API: adresy, logowanie, pola
+              </Link>
               {i.partner !== 'D' ? (
                 <button
                   className="text-button"
@@ -343,7 +358,6 @@ function IntegrationEditor({
       enabled: f.get('enabled') === 'on',
       baseUrl: String(f.get('baseUrl')),
       timeoutMs: Number(f.get('timeoutMs')),
-      authHeader: String(f.get('authHeader')),
       demoScenario: String(f.get('demoScenario')),
       ...(removeSecret ? { secret: '' } : secret ? { secret } : {}),
     };
@@ -400,19 +414,13 @@ function IntegrationEditor({
               required
             />
           </Field>
-          <Field label="Nagłówek autoryzacji">
-            <select name="authHeader" defaultValue={value.authHeader ?? 'X-API-Key'}>
-              <option>X-API-Key</option>
-              <option>Authorization</option>
-            </select>
-          </Field>
         </div>
         <Field
           label="Nowy klucz partnera"
           hint={
             value.hasSecret
               ? 'Klucz jest zapisany. Zostaw puste pole, jeśli go nie zmieniasz.'
-              : 'Wpisz klucz od drugiej grupy. Dla nagłówka Authorization prefiks Bearer dodamy automatycznie.'
+              : 'Wpisz klucz od drugiej grupy. Sposób wysyłania klucza ustawisz w „Konfiguracji API”.'
           }
         >
           <input
