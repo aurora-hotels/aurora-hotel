@@ -6437,7 +6437,197 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Integration'
+                $ref: '#/components/schemas/IntegrationDetails'
+              example:
+                partner: A
+                mode: demo
+                enabled: true
+                baseUrl: https://api.grupa-a2.example/api
+                timeoutMs: 5000
+                authHeader: X-API-Key
+                demoScenario: normal
+                lastTestAt: null
+                lastTestResult: null
+                profile:
+                  auth:
+                    type: query
+                    name: token
+                  headers:
+                    X-Group: C
+                  idempotencyHeader: Idempotency-Key
+                  endpoints:
+                    health:
+                      path: /v2/ping
+                    offers:
+                      path: /v2/services
+                    availability:
+                      path: /v2/slots?service={offerId}&from={startsAt}&to={endsAt}
+                    createBooking:
+                      method: PUT
+                      path: /v2/reservations
+                    cancelBooking:
+                      method: DELETE
+                      path: /v2/reservations/{externalId}
+                  responseEnvelope: data
+                  requestFields:
+                    createBooking:
+                      operationId: requestId
+                      reservationId: hotel.reservation
+                      offerId: service.id
+                      guestName: client.name
+                      startsAt: slot.from
+                      endsAt: slot.to
+                  requestExtras:
+                    createBooking:
+                      source: aurora-hotel
+                  responseFields:
+                    health:
+                      ok: alive
+                    offers:
+                      items: services
+                      item.id: serviceId
+                      item.name: title
+                      item.durationMinutes: minutes
+                    createBooking:
+                      id: ref
+                      status: state
+                      startsAt: period.from
+                      endsAt: period.to
+                      operationId: requestId
+                    cancelBooking:
+                      id: ref
+                      status: state
+                      startsAt: period.from
+                      endsAt: period.to
+                      operationId: requestId
+                  statusMap:
+                    BOOKED: confirmed
+                    DONE: completed
+                    CANCELLED: cancelled
+                    REFUSED: rejected
+                hasSecret: true
+                secret: ••••••••
+                effectiveProfile:
+                  auth:
+                    type: query
+                    name: token
+                    username: ''
+                  headers:
+                    X-Group: C
+                  idempotencyHeader: Idempotency-Key
+                  retries: 1
+                  retryDelayMs: 0
+                  endpoints:
+                    health:
+                      method: GET
+                      path: /v2/ping
+                    offers:
+                      method: GET
+                      path: /v2/services
+                    availability:
+                      method: GET
+                      path: /v2/slots?service={offerId}&from={startsAt}&to={endsAt}
+                    createBooking:
+                      method: PUT
+                      path: /v2/reservations
+                    bookingStatus:
+                      method: GET
+                      path: /bookings/{externalId}
+                    operationStatus:
+                      method: GET
+                      path: /operations/{operationId}
+                    cancelBooking:
+                      method: DELETE
+                      path: /v2/reservations/{externalId}
+                  responseEnvelope: data
+                  requestFields:
+                    createBooking:
+                      operationId: requestId
+                      reservationId: hotel.reservation
+                      offerId: service.id
+                      guestName: client.name
+                      startsAt: slot.from
+                      endsAt: slot.to
+                  requestExtras:
+                    createBooking:
+                      source: aurora-hotel
+                  responseFields:
+                    health:
+                      ok: alive
+                    offers:
+                      items: services
+                      item.id: serviceId
+                      item.name: title
+                      item.durationMinutes: minutes
+                    createBooking:
+                      id: ref
+                      status: state
+                      startsAt: period.from
+                      endsAt: period.to
+                      operationId: requestId
+                    cancelBooking:
+                      id: ref
+                      status: state
+                      startsAt: period.from
+                      endsAt: period.to
+                      operationId: requestId
+                  statusMap:
+                    BOOKED: confirmed
+                    DONE: completed
+                    CANCELLED: cancelled
+                    REFUSED: rejected
+                operations:
+                  - id: health
+                    label: Sprawdzenie połączenia
+                    method: GET
+                    path: /health
+                    variables: []
+                    write: false
+                  - id: offers
+                    label: Katalog usług
+                    method: GET
+                    path: /offers
+                    variables: []
+                    write: false
+                  - id: availability
+                    label: Wolne terminy usługi
+                    method: GET
+                    path: /availability?offerId={offerId}&startsAt={startsAt}&endsAt={endsAt}
+                    variables:
+                      - offerId
+                      - startsAt
+                      - endsAt
+                    write: false
+                  - id: createBooking
+                    label: Zamówienie usługi
+                    method: POST
+                    path: /bookings
+                    variables:
+                      - operationId
+                    write: true
+                  - id: bookingStatus
+                    label: Stan zamówienia po jego ID
+                    method: GET
+                    path: /bookings/{externalId}
+                    variables:
+                      - externalId
+                      - operationId
+                    write: false
+                  - id: operationStatus
+                    label: Stan operacji po ID operacji
+                    method: GET
+                    path: /operations/{operationId}
+                    variables:
+                      - operationId
+                    write: false
+                  - id: cancelBooking
+                    label: Anulowanie usługi
+                    method: POST
+                    path: /bookings/{externalId}/cancel
+                    variables:
+                      - externalId
+                      - operationId
+                    write: true
         '400':
           description: '- `VALIDATION_ERROR` — Brakuje wymaganego pola, pole ma zły typ lub format albo podano pole nieznane. Szczegóły w `fields`.'
           content:
@@ -6534,10 +6724,10 @@ paths:
 
         **Uwierzytelnienie:** Cookie sesji `aurora_session`; reprezentuje zalogowanego administratora.
 
-        **Zasady:** Sekret partnera jest zwracany wyłącznie jako maska.
+        **Zasady:** Sekret partnera jest zwracany wyłącznie jako maska. Odpowiedź zawiera też profil połączenia po uzupełnieniu wartości domyślnych (`effectiveProfile`) i listę operacji, które można skonfigurować (`operations`) — z nich panel buduje formularz „Konfiguracja API”.
       x-endpoint-id: ZT-35
     patch:
-      summary: Zmień ustawienia połączenia z partnerem
+      summary: Zmień ustawienia i konfigurację API partnera
       operationId: patchAdminIntegrationsPartner
       tags:
         - Administracja
@@ -6550,25 +6740,33 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Integration'
+                $ref: '#/components/schemas/IntegrationDetails'
         '400':
           description: |-
             - `INVALID_PARTNER_URL` — Adres nie jest pełnym adresem HTTP/HTTPS albo zawiera login, parametry lub fragment.
             - `PARTNER_HOST_DENIED` — Host nie jest na liście dozwolonych.
             - `PRIVATE_ADDRESS_DENIED` / `HTTPS_REQUIRED` — Adres prywatny bez zgody albo HTTP poza lokalnym symulatorem.
-            - `VALIDATION_ERROR` — Brakuje wymaganego pola, pole ma zły typ lub format albo podano pole nieznane. Szczegóły w `fields`.
-            - `INVALID_JSON` — Treść żądania nie jest poprawnym JSON-em.
+            - `UNKNOWN_PARTNER_OPERATION` — Profil wymienia operację, której ten partner nie ma.
+            - `INVALID_ENDPOINT_TEMPLATE` — Ścieżka w profilu używa zmiennej, której operacja nie zna.
+            - `VALIDATION_ERROR` — Błędny profil: zła ścieżka, zastrzeżony nagłówek, Basic bez użytkownika albo nieznany stan.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
               examples:
-                INVALID_PARTNER_URL:
-                  summary: Przykład
+                INVALID_ENDPOINT_TEMPLATE:
+                  summary: Nieznana zmienna w ścieżce
                   value:
                     error:
-                      code: INVALID_PARTNER_URL
-                      message: Podaj pełny adres HTTP lub HTTPS.
+                      code: INVALID_ENDPOINT_TEMPLATE
+                      message: 'W ścieżce operacji bookingStatus nie ma zmiennej {reservationId}. Dostępne: {externalId}, {operationId}.'
+                      fields: {}
+                UNKNOWN_PARTNER_OPERATION:
+                  summary: Operacja innego partnera
+                  value:
+                    error:
+                      code: UNKNOWN_PARTNER_OPERATION
+                      message: 'Partner A nie ma operacji voucherCheck (sekcja endpoints). Dostępne: health, offers, availability, createBooking, bookingStatus, operationStatus, cancelBooking.'
                       fields: {}
         '401':
           description: '- `AUTH_REQUIRED` — Brak cookie sesji i tokenu CSRF albo sesja jest anonimowa: nikt nie jest zalogowany.'
@@ -6670,6 +6868,77 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/IntegrationPatch'
+            examples:
+              profil:
+                summary: Konfiguracja API grupy z innymi adresami i nazwami pól
+                value:
+                  mode: real
+                  baseUrl: https://api.grupa-a2.example/api
+                  profile: &id003
+                    auth:
+                      type: query
+                      name: token
+                    headers:
+                      X-Group: C
+                    idempotencyHeader: Idempotency-Key
+                    responseEnvelope: data
+                    endpoints:
+                      health:
+                        path: /v2/ping
+                      offers:
+                        path: /v2/services
+                      availability:
+                        path: /v2/slots?service={offerId}&from={startsAt}&to={endsAt}
+                      createBooking:
+                        method: PUT
+                        path: /v2/reservations
+                      cancelBooking:
+                        method: DELETE
+                        path: /v2/reservations/{externalId}
+                    requestFields:
+                      createBooking:
+                        operationId: requestId
+                        reservationId: hotel.reservation
+                        offerId: service.id
+                        guestName: client.name
+                        startsAt: slot.from
+                        endsAt: slot.to
+                    requestExtras:
+                      createBooking:
+                        source: aurora-hotel
+                    responseFields:
+                      health:
+                        ok: alive
+                      offers:
+                        items: services
+                        item.id: serviceId
+                        item.name: title
+                        item.durationMinutes: minutes
+                      createBooking:
+                        id: ref
+                        status: state
+                        startsAt: period.from
+                        endsAt: period.to
+                        operationId: requestId
+                      cancelBooking:
+                        id: ref
+                        status: state
+                        startsAt: period.from
+                        endsAt: period.to
+                        operationId: requestId
+                    statusMap:
+                      BOOKED: confirmed
+                      DONE: completed
+                      CANCELLED: cancelled
+                      REFUSED: rejected
+              domyslny:
+                summary: Powrót do domyślnego kontraktu
+                value:
+                  profile: null
+              tryb:
+                summary: Sam tryb demo
+                value:
+                  mode: demo
       x-required-roles:
         - admin
       description: |-
@@ -6679,7 +6948,7 @@ paths:
 
         **Uwierzytelnienie:** Cookie sesji `aurora_session` i nagłówek `X-CSRF-Token`; reprezentuje zalogowanego administratora.
 
-        **Zasady:** Adres musi wskazywać host z listy `ALLOWED_PARTNER_HOSTS`; adresy prywatne wymagają osobnej zgody w konfiguracji serwera. Odesłanie maski nie nadpisuje zapisanego sekretu.
+        **Zasady:** Pole `profile` ustawia własne adresy, logowanie, nagłówki i nazwy pól API partnera (opis: `docs/api/konfiguracja-integracji.md`); `null` przywraca domyślny kontrakt. Adres musi wskazywać host z listy `ALLOWED_PARTNER_HOSTS`; adresy prywatne wymagają osobnej zgody w konfiguracji serwera. Odesłanie maski nie nadpisuje zapisanego sekretu.
       x-endpoint-id: ZT-36
   /admin/integrations/{partner}/test:
     post:
@@ -7738,6 +8007,441 @@ paths:
 
         **Zasady:** Stan usługi A/B zmienia się wyłącznie przez odpowiedź partnera, nie ręcznie. W anulowanej rezerwacji można dopisać tylko notatkę.
       x-endpoint-id: ZT-14
+  /admin/integrations/{partner}/profile:
+    get:
+      summary: Eksportuj konfigurację połączenia do pliku
+      operationId: getAdminIntegrationsPartnerProfile
+      tags:
+        - Administracja
+      security:
+        - CookieAuth: []
+      parameters: &id001
+        - name: partner
+          in: path
+          required: true
+          schema:
+            type: string
+            enum:
+              - A
+              - B
+              - D
+      description: |-
+        Plik JSON z trybem, adresem, limitem czasu i profilem połączenia. Odbiorca: administrator, który przenosi ustawienia na inny serwer albo wysyła je grupie, z którą się łączy.
+
+        **Kto może wywołać:** Wyłącznie administrator.
+
+        **Uwierzytelnienie:** Cookie sesji `aurora_session`; reprezentuje zalogowanego administratora.
+
+        **Zasady:** Plik nie zawiera klucza partnera ani jego maski. Odpowiedź ma nagłówek `Content-Disposition`, więc przeglądarka zapisze ją jako `aurora-integracja-<partner>.json`. Wczytanie: pola poza `format` i `partner` wysyła się bez zmian do `PATCH /admin/integrations/{partner}`; zapisany klucz zostaje.
+      x-endpoint-id: ZT-43
+      responses:
+        '200':
+          description: Plik konfiguracji.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IntegrationProfileExport'
+              example:
+                format: aurora-integration-profile/1
+                partner: A
+                mode: demo
+                baseUrl: https://api.grupa-a2.example/api
+                timeoutMs: 5000
+                profile:
+                  auth:
+                    type: query
+                    name: token
+                  headers:
+                    X-Group: C
+                  idempotencyHeader: Idempotency-Key
+                  endpoints:
+                    health:
+                      path: /v2/ping
+                    offers:
+                      path: /v2/services
+                    availability:
+                      path: /v2/slots?service={offerId}&from={startsAt}&to={endsAt}
+                    createBooking:
+                      method: PUT
+                      path: /v2/reservations
+                    cancelBooking:
+                      method: DELETE
+                      path: /v2/reservations/{externalId}
+                  responseEnvelope: data
+                  requestFields:
+                    createBooking:
+                      operationId: requestId
+                      reservationId: hotel.reservation
+                      offerId: service.id
+                      guestName: client.name
+                      startsAt: slot.from
+                      endsAt: slot.to
+                  requestExtras:
+                    createBooking:
+                      source: aurora-hotel
+                  responseFields:
+                    health:
+                      ok: alive
+                    offers:
+                      items: services
+                      item.id: serviceId
+                      item.name: title
+                      item.durationMinutes: minutes
+                    createBooking:
+                      id: ref
+                      status: state
+                      startsAt: period.from
+                      endsAt: period.to
+                      operationId: requestId
+                    cancelBooking:
+                      id: ref
+                      status: state
+                      startsAt: period.from
+                      endsAt: period.to
+                      operationId: requestId
+                  statusMap:
+                    BOOKED: confirmed
+                    DONE: completed
+                    CANCELLED: cancelled
+                    REFUSED: rejected
+        '400':
+          description: '- `VALIDATION_ERROR` — Brakuje wymaganego pola, pole ma zły typ lub format albo podano pole nieznane. Szczegóły w `fields`.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                VALIDATION_ERROR:
+                  summary: Przykład
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Sprawdź dane formularza.
+                      fields: {}
+        '401':
+          description: '- `AUTH_REQUIRED` — Brak sesji albo sesja wygasła.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                AUTH_REQUIRED:
+                  summary: Przykład
+                  value:
+                    error:
+                      code: AUTH_REQUIRED
+                      message: Podaj token usługi wewnętrznej.
+                      fields: {}
+        '403':
+          description: |-
+            - `FORBIDDEN` — Zalogowany klient lub recepcjonista albo klucz partnera: operacja tylko dla administratora.
+            - `PASSWORD_CHANGE_REQUIRED` — Konto ma hasło tymczasowe. Najpierw trzeba ustawić własne (`POST /me/change-password`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                FORBIDDEN:
+                  summary: Przykład
+                  value:
+                    error:
+                      code: FORBIDDEN
+                      message: Brak uprawnień do tej operacji.
+                      fields: {}
+        '429':
+          description: '- `RATE_LIMITED` — Za dużo żądań w ciągu minuty. Odczekaj liczbę sekund z nagłówka `Retry-After`.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                RATE_LIMITED:
+                  summary: Przykład
+                  value:
+                    error:
+                      code: RATE_LIMITED
+                      message: Za dużo prób. Spróbuj ponownie za chwilę.
+                      fields: {}
+          headers:
+            Retry-After:
+              schema:
+                type: integer
+              description: Po ilu sekundach można spróbować ponownie.
+        '500':
+          description: '- `INTERNAL_ERROR` — Nieoczekiwany błąd serwera. Szczegóły są w dzienniku serwera, nie w odpowiedzi.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                INTERNAL_ERROR:
+                  summary: Przykład
+                  value:
+                    error:
+                      code: INTERNAL_ERROR
+                      message: Nie udało się wykonać operacji.
+                      fields: {}
+  /admin/integrations/{partner}/preview:
+    post:
+      summary: Podejrzyj żądanie do partnera bez wysyłania
+      operationId: postAdminIntegrationsPartnerPreview
+      tags:
+        - Administracja
+      security:
+        - CookieAuth: []
+          CsrfToken: []
+      parameters: *id001
+      description: |-
+        Pokazuje, jakie żądanie hotel wysłałby partnerowi przy danej operacji, i jak odczytałby przykładową odpowiedź. Odbiorca: administrator ustawiający połączenie z grupą, która ma własne API.
+
+        **Kto może wywołać:** Wyłącznie administrator.
+
+        **Uwierzytelnienie:** Cookie sesji `aurora_session`; reprezentuje zalogowanego administratora; przy zapisie także nagłówek `X-CSRF-Token`.
+
+        **Zasady:** Nic nie jest wysyłane do partnera i nic nie jest zapisywane. Klucz partnera w podglądzie jest zastąpiony maską (`••••••••`, a bez zapisanego klucza `<brak klucza>`). Bez pola `profile` podgląd używa zapisanego profilu, więc można sprawdzić zmiany przed zapisaniem. Gdy podano `response`, wynik mówi, czy po przełożeniu pól odpowiedź pasuje do kontraktu hotelu (`valid`) i czego brakuje (`problems`).
+      x-endpoint-id: ZT-44
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IntegrationPreviewRequest'
+            examples:
+              zamowienie:
+                summary: Zamówienie usługi z profilem i przykładową odpowiedzią
+                value:
+                  operation: createBooking
+                  profile:
+                    auth:
+                      type: query
+                      name: token
+                    headers:
+                      X-Group: C
+                    idempotencyHeader: Idempotency-Key
+                    responseEnvelope: data
+                    endpoints:
+                      health:
+                        path: /v2/ping
+                      offers:
+                        path: /v2/services
+                      availability:
+                        path: /v2/slots?service={offerId}&from={startsAt}&to={endsAt}
+                      createBooking:
+                        method: PUT
+                        path: /v2/reservations
+                      cancelBooking:
+                        method: DELETE
+                        path: /v2/reservations/{externalId}
+                    requestFields:
+                      createBooking:
+                        operationId: requestId
+                        reservationId: hotel.reservation
+                        offerId: service.id
+                        guestName: client.name
+                        startsAt: slot.from
+                        endsAt: slot.to
+                    requestExtras:
+                      createBooking:
+                        source: aurora-hotel
+                    responseFields:
+                      health:
+                        ok: alive
+                      offers:
+                        items: services
+                        item.id: serviceId
+                        item.name: title
+                        item.durationMinutes: minutes
+                      createBooking:
+                        id: ref
+                        status: state
+                        startsAt: period.from
+                        endsAt: period.to
+                        operationId: requestId
+                      cancelBooking:
+                        id: ref
+                        status: state
+                        startsAt: period.from
+                        endsAt: period.to
+                        operationId: requestId
+                    statusMap:
+                      BOOKED: confirmed
+                      DONE: completed
+                      CANCELLED: cancelled
+                      REFUSED: rejected
+                  response:
+                    data:
+                      ref: A2-77
+                      state: BOOKED
+                      period:
+                        from: '2027-06-16T09:00:00Z'
+                        to: '2027-06-16T10:00:00Z'
+                      requestId: 6f1c2a4e-5b7d-4e2f-9a31-0c8d7e6b5a42
+              zapisany:
+                summary: Test połączenia według zapisanego profilu
+                value:
+                  operation: health
+      responses:
+        '200':
+          description: Podgląd żądania i odczytu odpowiedzi.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IntegrationPreview'
+              examples:
+                pasuje:
+                  summary: Odpowiedź pasuje do kontraktu
+                  value:
+                    operation: createBooking
+                    request:
+                      method: PUT
+                      url: https://api.grupa-a2.example/api/v2/reservations?token=%E2%80%A2%E2%80%A2%E2%80%A2%E2%80%A2%E2%80%A2%E2%80%A2%E2%80%A2%E2%80%A2
+                      headers:
+                        Accept: application/json
+                        X-Group: C
+                        Idempotency-Key: 6f1c2a4e-5b7d-4e2f-9a31-0c8d7e6b5a42
+                      body:
+                        requestId: 6f1c2a4e-5b7d-4e2f-9a31-0c8d7e6b5a42
+                        hotel:
+                          reservation: f0e5c3a1-2b4d-4c6e-8f10-1a2b3c4d5e6f
+                        service:
+                          id: A-MASSAGE
+                        client:
+                          name: Anna Testowa
+                        slot:
+                          from: '2027-06-16T09:00:00Z'
+                          to: '2027-06-16T10:00:00Z'
+                        source: aurora-hotel
+                    response:
+                      mapped:
+                        ref: A2-77
+                        state: BOOKED
+                        period:
+                          from: '2027-06-16T09:00:00Z'
+                          to: '2027-06-16T10:00:00Z'
+                        requestId: 6f1c2a4e-5b7d-4e2f-9a31-0c8d7e6b5a42
+                        id: A2-77
+                        status: confirmed
+                        startsAt: '2027-06-16T09:00:00Z'
+                        endsAt: '2027-06-16T10:00:00Z'
+                        operationId: 6f1c2a4e-5b7d-4e2f-9a31-0c8d7e6b5a42
+                      valid: true
+                      problems: []
+                nie_pasuje:
+                  summary: Brakuje pól po przełożeniu
+                  value:
+                    operation: createBooking
+                    request:
+                      method: PUT
+                      url: https://api.grupa-a2.example/api/v2/reservations?token=%E2%80%A2%E2%80%A2%E2%80%A2%E2%80%A2%E2%80%A2%E2%80%A2%E2%80%A2%E2%80%A2
+                      headers:
+                        Accept: application/json
+                        X-Group: C
+                        Idempotency-Key: 6f1c2a4e-5b7d-4e2f-9a31-0c8d7e6b5a42
+                      body:
+                        requestId: 6f1c2a4e-5b7d-4e2f-9a31-0c8d7e6b5a42
+                        hotel:
+                          reservation: f0e5c3a1-2b4d-4c6e-8f10-1a2b3c4d5e6f
+                        service:
+                          id: A-MASSAGE
+                        client:
+                          name: Anna Testowa
+                        slot:
+                          from: '2027-06-16T09:00:00Z'
+                          to: '2027-06-16T10:00:00Z'
+                        source: aurora-hotel
+                    response:
+                      mapped:
+                        ref: A2-78
+                        state: WHATEVER
+                        id: A2-78
+                        status: WHATEVER
+                      valid: false
+                      problems:
+                        - 'status: Invalid option: expected one of "confirmed"|"completed"|"cancelled"|"rejected"'
+                        - 'startsAt: Invalid input: expected string, received undefined'
+                        - 'endsAt: Invalid input: expected string, received undefined'
+                        - 'operationId: Invalid input: expected string, received undefined'
+        '400':
+          description: |-
+            - `UNKNOWN_PARTNER_OPERATION` — Partner nie ma takiej operacji.
+            - `INVALID_ENDPOINT_TEMPLATE` — Ścieżka w profilu używa nieznanej zmiennej.
+            - `VALIDATION_ERROR` — Błędny profil albo treść żądania.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                UNKNOWN_PARTNER_OPERATION:
+                  summary: Operacja innego partnera
+                  value:
+                    error:
+                      code: UNKNOWN_PARTNER_OPERATION
+                      message: Partner A nie ma operacji voucherCheck.
+                      fields: {}
+        '401':
+          description: '- `AUTH_REQUIRED` — Brak sesji albo sesja wygasła.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                AUTH_REQUIRED:
+                  summary: Przykład
+                  value:
+                    error:
+                      code: AUTH_REQUIRED
+                      message: Podaj token usługi wewnętrznej.
+                      fields: {}
+        '403':
+          description: |-
+            - `CSRF_INVALID` — Żądanie z sesją przeglądarki bez zgodnego tokenu CSRF.
+            - `FORBIDDEN` — Zalogowany klient lub recepcjonista albo klucz partnera: operacja tylko dla administratora.
+            - `PASSWORD_CHANGE_REQUIRED` — Konto ma hasło tymczasowe. Najpierw trzeba ustawić własne (`POST /me/change-password`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                CSRF_INVALID:
+                  summary: Przykład
+                  value:
+                    error:
+                      code: CSRF_INVALID
+                      message: Odśwież formularz i spróbuj ponownie.
+                      fields: {}
+        '429':
+          description: '- `RATE_LIMITED` — Za dużo żądań w ciągu minuty. Odczekaj liczbę sekund z nagłówka `Retry-After`.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                RATE_LIMITED:
+                  summary: Przykład
+                  value:
+                    error:
+                      code: RATE_LIMITED
+                      message: Za dużo prób. Spróbuj ponownie za chwilę.
+                      fields: {}
+          headers:
+            Retry-After:
+              schema:
+                type: integer
+              description: Po ilu sekundach można spróbować ponownie.
+        '500':
+          description: '- `INTERNAL_ERROR` — Nieoczekiwany błąd serwera. Szczegóły są w dzienniku serwera, nie w odpowiedzi.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                INTERNAL_ERROR:
+                  summary: Przykład
+                  value:
+                    error:
+                      code: INTERNAL_ERROR
+                      message: Nie udało się wykonać operacji.
+                      fields: {}
 components:
   securitySchemes:
     CookieAuth:
@@ -9118,6 +9822,11 @@ components:
             - unavailable
             - completed
           description: Zachowanie symulatora w trybie demo.
+        profile:
+          allOf:
+            - $ref: '#/components/schemas/IntegrationProfile'
+          nullable: true
+          description: Nowy profil połączenia; zastępuje poprzedni w całości. `null` przywraca domyślny kontrakt. Pominięcie zostawia profil bez zmian.
       additionalProperties: false
     Integration:
       type: object
@@ -9155,7 +9864,7 @@ components:
           enum:
             - X-API-Key
             - Authorization
-          description: Nagłówek, w którym wysyłamy sekret.
+          description: Dawne ustawienie nagłówka z kluczem; używane tylko, gdy profil nie ma sekcji `auth`.
         demoScenario:
           type: string
           enum:
@@ -9179,6 +9888,10 @@ components:
           type: string
           nullable: true
           description: Wynik ostatniego testu.
+        profile:
+          allOf:
+            - $ref: '#/components/schemas/IntegrationProfile'
+          description: Zapisany profil połączenia; `{}` oznacza domyślny kontrakt.
       required:
         - partner
         - mode
@@ -9191,6 +9904,7 @@ components:
         - hasSecret
         - lastTestAt
         - lastTestResult
+        - profile
       description: Ustawienia połączenia z partnerem. Sekret zawsze zamaskowany.
     ConnectionTest:
       type: object
@@ -9515,6 +10229,267 @@ components:
           pattern: ^[+\d\s()-]*$
           description: 'Telefon; cyfry, spacje, `+`, `-` i nawiasy. Domyślnie: dla klienta telefon z konta, dla recepcji i partnera pusty.'
       description: Osoba kontaktowa w żądaniu. Każde pole jest opcjonalne.
+    IntegrationProfile:
+      type: object
+      additionalProperties: false
+      description: 'Profil połączenia: jak rozmawiać z API grupy, która ma własne adresy, nazwy pól i sposób logowania. Każde pole jest opcjonalne; pominięte oznacza domyślny kontrakt z `docs/api/integracje.md`. Operacje A i B: `health`, `offers`, `availability`, `createBooking`, `bookingStatus`, `operationStatus`, `cancelBooking`. Operacje D: `health`, `voucherCheck`, `voucherComplete`, `operationStatus`.'
+      properties:
+        auth:
+          type: object
+          additionalProperties: false
+          required:
+            - type
+          description: Jak wysłać zapisany klucz partnera. Domyślnie nagłówek `X-API-Key`.
+          properties:
+            type:
+              type: string
+              enum:
+                - header
+                - bearer
+                - basic
+                - query
+                - none
+              description: '`header` — klucz w nagłówku `name`; `bearer` — `Authorization: Bearer <klucz>`; `basic` — `Authorization: Basic` z `username` i kluczem jako hasłem; `query` — parametr `name` w adresie (mniej bezpieczne: adres trafia do dzienników); `none` — bez logowania.'
+            name:
+              type: string
+              maxLength: 100
+              description: Nazwa nagłówka albo parametru adresu. Domyślnie `X-API-Key`, `Authorization` albo `api_key`.
+            username:
+              type: string
+              maxLength: 200
+              description: 'Użytkownik dla logowania Basic; wymagany przy `type: basic`.'
+        headers:
+          type: object
+          additionalProperties:
+            type: string
+            maxLength: 1000
+          maxProperties: 20
+          description: 'Dodatkowe stałe nagłówki, np. `X-Group: C`. Nie można ustawić `Host`, `Content-Length`, `Content-Type`, `Transfer-Encoding`, `Connection`, `Cookie` ani `Proxy-Authorization`.'
+        idempotencyHeader:
+          type: string
+          maxLength: 100
+          description: 'Nagłówek, w którym przy zapisach wysyłamy ID operacji, np. `Idempotency-Key`. Puste: nie wysyłamy.'
+        retries:
+          type: integer
+          minimum: 0
+          maximum: 3
+          default: 1
+          description: Ile razy ponowić odczyt po przekroczeniu czasu albo niedostępności. Zapisów serwer nigdy nie ponawia sam.
+        retryDelayMs:
+          type: integer
+          minimum: 0
+          maximum: 5000
+          default: 0
+          description: Przerwa przed ponowieniem odczytu, w milisekundach.
+        endpoints:
+          type: object
+          description: Metoda i ścieżka dla wybranych operacji. Ścieżkę dopisujemy do `baseUrl`; może mieć parametry po `?` i zmienne w nawiasach klamrowych, np. `/slots?service={offerId}`. Każda operacja ma własną listę zmiennych (zwraca ją `GET /admin/integrations/{partner}`).
+          additionalProperties:
+            type: object
+            additionalProperties: false
+            properties:
+              method:
+                type: string
+                enum:
+                  - GET
+                  - POST
+                  - PUT
+                  - PATCH
+                  - DELETE
+                description: Metoda HTTP. GET i DELETE nie wysyłają treści.
+              path:
+                type: string
+                maxLength: 500
+                description: Ścieżka od jednego `/`, bez `..`, `#` i spacji.
+        responseEnvelope:
+          type: string
+          maxLength: 200
+          description: 'Gdzie w odpowiedzi partnera są dane, np. `data`. Puste: cała odpowiedź.'
+        requestFields:
+          type: object
+          additionalProperties: &id002
+            type: object
+            additionalProperties:
+              type: string
+              maxLength: 200
+            description: Pary „pole hotelu” → „ścieżka u partnera” (nazwy oddzielone kropkami, np. `slot.from`). Pusta ścieżka pomija pole.
+          description: 'Dla każdej operacji: pod jaką nazwą wysłać pola hotelu, np. `{"createBooking": {"offerId": "service.id"}}`. Pola bez wpisu idą pod własną nazwą.'
+        requestExtras:
+          type: object
+          additionalProperties:
+            type: object
+            additionalProperties:
+              oneOf:
+                - type: string
+                - type: number
+                - type: boolean
+          description: 'Stałe pola dopisywane do treści żądania danej operacji, np. `{"createBooking": {"source": "aurora-hotel"}}`.'
+        responseFields:
+          type: object
+          additionalProperties: *id002
+          description: 'Dla każdej operacji: skąd w odpowiedzi partnera wziąć pole hotelu, np. `{"createBooking": {"id": "ref"}}`. W listach klucz `items` wskazuje tablicę, a `item.<pole>` pole elementu.'
+        statusMap:
+          type: object
+          additionalProperties:
+            type: string
+            enum:
+              - confirmed
+              - completed
+              - cancelled
+              - rejected
+          description: 'Stany usług partnera przełożone na stany hotelu, np. `{"BOOKED": "confirmed"}`.'
+      example: *id003
+    IntegrationOperation:
+      type: object
+      required:
+        - id
+        - label
+        - method
+        - path
+        - variables
+        - write
+      description: Operacja, którą hotel wykonuje u partnera, z domyślną metodą i ścieżką.
+      properties:
+        id:
+          type: string
+          description: Nazwa operacji używana w profilu, np. `createBooking`.
+        label:
+          type: string
+          description: Opis operacji po polsku.
+        method:
+          type: string
+          description: Domyślna metoda HTTP.
+        path:
+          type: string
+          description: Domyślna ścieżka z kontraktu.
+        variables:
+          type: array
+          items:
+            type: string
+          description: Zmienne, które można wstawić do ścieżki.
+        write:
+          type: boolean
+          description: Czy operacja zmienia dane u partnera. Takich nie ponawiamy automatycznie.
+    IntegrationDetails:
+      description: Ustawienia połączenia razem z profilem po uzupełnieniu wartości domyślnych i listą operacji partnera.
+      allOf:
+        - $ref: '#/components/schemas/Integration'
+        - type: object
+          required:
+            - effectiveProfile
+            - operations
+          properties:
+            effectiveProfile:
+              type: object
+              description: 'Profil, którego serwer faktycznie używa: zapisany profil uzupełniony domyślnym kontraktem.'
+            operations:
+              type: array
+              items:
+                $ref: '#/components/schemas/IntegrationOperation'
+              description: Operacje, które można skonfigurować dla tego partnera.
+    IntegrationProfileExport:
+      type: object
+      required:
+        - format
+        - partner
+        - mode
+        - baseUrl
+        - timeoutMs
+        - profile
+      description: Plik z ustawieniami połączenia bez klucza partnera. Pola poza `format` i `partner` można wysłać bez zmian do `PATCH /admin/integrations/{partner}`.
+      properties:
+        format:
+          type: string
+          enum:
+            - aurora-integration-profile/1
+          description: Wersja formatu pliku.
+        partner:
+          type: string
+          enum:
+            - A
+            - B
+            - D
+          description: Partner, którego dotyczy plik.
+        mode:
+          type: string
+          enum:
+            - demo
+            - real
+          description: Tryb połączenia.
+        baseUrl:
+          type: string
+          description: Adres API partnera.
+        timeoutMs:
+          type: integer
+          description: Limit czasu jednego wywołania w milisekundach.
+        profile:
+          $ref: '#/components/schemas/IntegrationProfile'
+    IntegrationPreviewRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - operation
+      description: Co sprawdzić w podglądzie. Bez `profile` podgląd używa zapisanego profilu.
+      properties:
+        operation:
+          type: string
+          description: Operacja partnera, np. `createBooking`.
+        profile:
+          allOf:
+            - $ref: '#/components/schemas/IntegrationProfile'
+          description: Profil do sprawdzenia przed zapisaniem.
+        vars:
+          type: object
+          additionalProperties:
+            type: string
+          description: Własne wartości zmiennych ścieżki; domyślnie dane przykładowe.
+        body:
+          type: object
+          description: Własna treść żądania w nazwach hotelu; domyślnie dane przykładowe.
+        response:
+          description: Przykładowa odpowiedź partnera do sprawdzenia mapowania (dowolny JSON).
+    IntegrationPreview:
+      type: object
+      required:
+        - operation
+        - request
+      description: Wynik podglądu. Nic nie zostało wysłane do partnera.
+      properties:
+        operation:
+          type: string
+          description: Sprawdzona operacja.
+        request:
+          type: object
+          description: Żądanie, które hotel wysłałby partnerowi; klucz zastąpiony maską.
+          properties:
+            method:
+              type: string
+              description: Metoda HTTP.
+            url:
+              type: string
+              description: Pełny adres.
+            headers:
+              type: object
+              additionalProperties:
+                type: string
+              description: Nagłówki.
+            body:
+              nullable: true
+              description: Treść w nazwach partnera albo `null`.
+        response:
+          type: object
+          description: Odczyt przykładowej odpowiedzi; tylko gdy podano `response`.
+          properties:
+            mapped:
+              description: Odpowiedź po przełożeniu na pola hotelu.
+            valid:
+              type: boolean
+              description: Czy po przełożeniu pasuje do kontraktu hotelu.
+            problems:
+              type: array
+              items:
+                type: string
+              description: Brakujące lub błędne pola.
 externalDocs:
   description: Dokumentacja projektu w repozytorium
   url: https://github.com/aurora-hotels/aurora-hotel/tree/main/docs

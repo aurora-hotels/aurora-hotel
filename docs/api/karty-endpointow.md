@@ -1386,14 +1386,14 @@ Odpowiedzi błędów:
 
 ### ZT-35 — Pobierz ustawienia połączenia z partnerem
 
-| Element                        | Opis                                                                     |
-| ------------------------------ | ------------------------------------------------------------------------ |
-| Grupa                          | ZT — zewnętrzny z tokenem                                                |
-| Metoda i ścieżka               | `GET /api/v1/admin/integrations/{partner}`                               |
-| Cel operacji i odbiorca        | Ustawienia jednego połączenia. Odbiorca: administrator.                  |
-| Wymagany token i tożsamość     | Cookie sesji `aurora_session`; reprezentuje zalogowanego administratora. |
-| Dozwolone role lub uprawnienia | Wyłącznie administrator.                                                 |
-| Ograniczenia dostępu do zasobu | Sekret partnera jest zwracany wyłącznie jako maska.                      |
+| Element                        | Opis                                                                                                                                                          |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Grupa                          | ZT — zewnętrzny z tokenem                                                                                                                                     |
+| Metoda i ścieżka               | `GET /api/v1/admin/integrations/{partner}`                                                                                                                    |
+| Cel operacji i odbiorca        | Ustawienia jednego połączenia razem z konfiguracją API partnera. Odbiorca: administrator.                                                                     |
+| Wymagany token i tożsamość     | Cookie sesji `aurora_session`; reprezentuje zalogowanego administratora.                                                                                      |
+| Dozwolone role lub uprawnienia | Wyłącznie administrator.                                                                                                                                      |
+| Ograniczenia dostępu do zasobu | Sekret partnera jest zwracany wyłącznie jako maska. Odpowiedź zawiera profil po uzupełnieniu wartości domyślnych i listę operacji, które można skonfigurować. |
 
 Parametry i dane wejściowe:
 
@@ -1403,7 +1403,7 @@ Parametry i dane wejściowe:
 
 Treść żądania: Brak treści.
 
-Odpowiedź poprawna: 200 — obiekt [Integration](#integration).
+Odpowiedź poprawna: 200 — obiekt [IntegrationDetails](#integrationdetails).
 
 Odpowiedzi błędów:
 
@@ -1413,16 +1413,16 @@ Odpowiedzi błędów:
 | 403      | `FORBIDDEN`     | Zalogowany klient lub recepcjonista albo klucz partnera: operacja tylko dla administratora. |
 | —        | błędy wspólne   | 400 `VALIDATION_ERROR`; 403 `PASSWORD_CHANGE_REQUIRED`; 429 `RATE_LIMITED`                  |
 
-### ZT-36 — Zmień ustawienia połączenia z partnerem
+### ZT-36 — Zmień ustawienia i konfigurację API partnera
 
-| Element                        | Opis                                                                                                                                                                        |
-| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Grupa                          | ZT — zewnętrzny z tokenem                                                                                                                                                   |
-| Metoda i ścieżka               | `PATCH /api/v1/admin/integrations/{partner}`                                                                                                                                |
-| Cel operacji i odbiorca        | Zmiana trybu, adresu, limitu czasu, nagłówka lub sekretu połączenia. Odbiorca: administrator.                                                                               |
-| Wymagany token i tożsamość     | Cookie sesji `aurora_session` i nagłówek `X-CSRF-Token`; reprezentuje zalogowanego administratora.                                                                          |
-| Dozwolone role lub uprawnienia | Wyłącznie administrator.                                                                                                                                                    |
-| Ograniczenia dostępu do zasobu | Adres musi wskazywać host z listy `ALLOWED_PARTNER_HOSTS`; adresy prywatne wymagają osobnej zgody w konfiguracji serwera. Odesłanie maski nie nadpisuje zapisanego sekretu. |
+| Element                        | Opis                                                                                                                                                                                                                                                                   |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Grupa                          | ZT — zewnętrzny z tokenem                                                                                                                                                                                                                                              |
+| Metoda i ścieżka               | `PATCH /api/v1/admin/integrations/{partner}`                                                                                                                                                                                                                           |
+| Cel operacji i odbiorca        | Zmiana trybu, adresu, limitu czasu, sekretu i konfiguracji API partnera (adresy operacji, logowanie, nagłówki, nazwy pól). Odbiorca: administrator.                                                                                                                    |
+| Wymagany token i tożsamość     | Cookie sesji `aurora_session` i nagłówek `X-CSRF-Token`; reprezentuje zalogowanego administratora.                                                                                                                                                                     |
+| Dozwolone role lub uprawnienia | Wyłącznie administrator.                                                                                                                                                                                                                                               |
+| Ograniczenia dostępu do zasobu | Adres musi wskazywać host z listy `ALLOWED_PARTNER_HOSTS`; adresy prywatne wymagają osobnej zgody w konfiguracji serwera. Odesłanie maski nie nadpisuje zapisanego sekretu. Pole `profile` zastępuje poprzedni profil w całości, a `null` przywraca domyślny kontrakt. |
 
 Parametry i dane wejściowe:
 
@@ -1436,10 +1436,11 @@ Parametry i dane wejściowe:
 | `timeoutMs` (pole body)    | integer (1000–30000); nie                                                                                       | Limit czasu jednego wywołania w milisekundach. Limit czasu jednej próby w milisekundach. Obejmuje wyszukiwanie DNS i żądanie HTTP.                                          |
 | `authHeader` (pole body)   | string: `X-API-Key`, `Authorization`; nie                                                                       | Nagłówek, w którym wysyłamy sekret. Przy nagłówku Authorization można podać sam token albo token z prefiksem Bearer. Aplikacja dopisze prefiks tylko wtedy, gdy go brakuje. |
 | `demoScenario` (pole body) | string: `normal`, `reject`, `timeout`, `timeout_after_success`, `invalid_json`, `unavailable`, `completed`; nie | Zachowanie symulatora w trybie demo.                                                                                                                                        |
+| `profile` (pole body)      | obiekt IntegrationProfile lub null; nie                                                                         | Nowy profil połączenia; zastępuje poprzedni w całości. `null` przywraca domyślny kontrakt. Pominięcie zostawia profil bez zmian.                                            |
 
 Treść żądania: JSON, obiekt IntegrationPatch; nieznane pola są odrzucane.
 
-Odpowiedź poprawna: 200 — obiekt [Integration](#integration).
+Odpowiedź poprawna: 200 — obiekt [IntegrationDetails](#integrationdetails).
 
 Odpowiedzi błędów:
 
@@ -1452,18 +1453,20 @@ Odpowiedzi błędów:
 | 400      | `PARTNER_HOST_DENIED`                      | Host nie jest na liście dozwolonych.                                                                                       |
 | 400      | `PRIVATE_ADDRESS_DENIED`, `HTTPS_REQUIRED` | Adres prywatny bez zgody albo HTTP poza lokalnym symulatorem.                                                              |
 | 409      | `PARTNER_IN_USE`                           | Próba wyłączenia połączenia, które ma aktywne lub niewyjaśnione usługi A/B albo pobyty z voucherem przed rozliczeniem w D. |
+| 400      | `UNKNOWN_PARTNER_OPERATION`                | Profil wymienia operację, której ten partner nie ma.                                                                       |
+| 400      | `INVALID_ENDPOINT_TEMPLATE`                | Ścieżka w profilu używa zmiennej, której operacja nie zna.                                                                 |
 | —        | błędy wspólne                              | 400 `VALIDATION_ERROR`, 400 `INVALID_JSON`, 413 `PAYLOAD_TOO_LARGE`; 403 `PASSWORD_CHANGE_REQUIRED`; 429 `RATE_LIMITED`    |
 
 ### ZT-37 — Sprawdź połączenie z partnerem
 
-| Element                        | Opis                                                                                                                       |
-| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
-| Grupa                          | ZT — zewnętrzny z tokenem                                                                                                  |
-| Metoda i ścieżka               | `POST /api/v1/admin/integrations/{partner}/test`                                                                           |
-| Cel operacji i odbiorca        | Test połączenia z partnerem; zapisuje wynik. Odbiorca: administrator.                                                      |
-| Wymagany token i tożsamość     | Cookie sesji `aurora_session` i nagłówek `X-CSRF-Token`; reprezentuje zalogowanego administratora.                         |
-| Dozwolone role lub uprawnienia | Wyłącznie administrator.                                                                                                   |
-| Ograniczenia dostępu do zasobu | Wywołuje tylko adres `/health` partnera. Wynik, także negatywny, zapisuje w ustawieniach połączenia i w historii operacji. |
+| Element                        | Opis                                                                                                                                                                                |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Grupa                          | ZT — zewnętrzny z tokenem                                                                                                                                                           |
+| Metoda i ścieżka               | `POST /api/v1/admin/integrations/{partner}/test`                                                                                                                                    |
+| Cel operacji i odbiorca        | Test połączenia z partnerem; zapisuje wynik. Odbiorca: administrator.                                                                                                               |
+| Wymagany token i tożsamość     | Cookie sesji `aurora_session` i nagłówek `X-CSRF-Token`; reprezentuje zalogowanego administratora.                                                                                  |
+| Dozwolone role lub uprawnienia | Wyłącznie administrator.                                                                                                                                                            |
+| Ograniczenia dostępu do zasobu | Wywołuje tylko operację `health` partnera (domyślnie `/health`, w profilu może być inna ścieżka). Wynik, także negatywny, zapisuje w ustawieniach połączenia i w historii operacji. |
 
 Parametry i dane wejściowe:
 
@@ -1647,6 +1650,72 @@ Odpowiedzi błędów:
 | 409      | `DEMO_ONLY`      | Połączenie z D jest w trybie `real`.                                                                                    |
 | 409      | `ALREADY_EXISTS` | Voucher o takim numerze już istnieje.                                                                                   |
 | —        | błędy wspólne    | 400 `VALIDATION_ERROR`, 400 `INVALID_JSON`, 413 `PAYLOAD_TOO_LARGE`; 403 `PASSWORD_CHANGE_REQUIRED`; 429 `RATE_LIMITED` |
+
+### ZT-43 — Eksportuj konfigurację połączenia do pliku
+
+| Element                        | Opis                                                                                                                                               |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Grupa                          | ZT — zewnętrzny z tokenem                                                                                                                          |
+| Metoda i ścieżka               | `GET /api/v1/admin/integrations/{partner}/profile`                                                                                                 |
+| Cel operacji i odbiorca        | Eksport ustawień połączenia do pliku JSON. Odbiorca: administrator przenoszący konfigurację na inny serwer albo wysyłający ją drugiej grupie.      |
+| Wymagany token i tożsamość     | Cookie sesji `aurora_session`; reprezentuje zalogowanego administratora.                                                                           |
+| Dozwolone role lub uprawnienia | Wyłącznie administrator.                                                                                                                           |
+| Ograniczenia dostępu do zasobu | Plik nie zawiera klucza partnera ani maski. Wczytanie pliku to `PATCH /admin/integrations/{partner}` z tymi samymi polami; zapisany klucz zostaje. |
+
+Parametry i dane wejściowe:
+
+| Nazwa i miejsce     | Typ i wymagalność          | Opis i reguły walidacji |
+| ------------------- | -------------------------- | ----------------------- |
+| `partner` (ścieżka) | string: `A`, `B`, `D`; tak | Oznaczenie partnera.    |
+
+Treść żądania: Brak treści.
+
+Odpowiedź poprawna: 200 — obiekt [IntegrationProfileExport](#integrationprofileexport).
+
+Odpowiedzi błędów:
+
+| Kod HTTP | Kod błędu       | Warunek wystąpienia                                                                         |
+| -------- | --------------- | ------------------------------------------------------------------------------------------- |
+| 401      | `AUTH_REQUIRED` | Brak sesji albo sesja wygasła.                                                              |
+| 403      | `FORBIDDEN`     | Zalogowany klient lub recepcjonista albo klucz partnera: operacja tylko dla administratora. |
+| —        | błędy wspólne   | 400 `VALIDATION_ERROR`; 403 `PASSWORD_CHANGE_REQUIRED`; 429 `RATE_LIMITED`                  |
+
+### ZT-44 — Podejrzyj żądanie do partnera bez wysyłania
+
+| Element                        | Opis                                                                                                                                                                       |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Grupa                          | ZT — zewnętrzny z tokenem                                                                                                                                                  |
+| Metoda i ścieżka               | `POST /api/v1/admin/integrations/{partner}/preview`                                                                                                                        |
+| Cel operacji i odbiorca        | Podgląd żądania do partnera i odczytu jego przykładowej odpowiedzi według profilu połączenia. Odbiorca: administrator ustawiający połączenie z grupą, która ma własne API. |
+| Wymagany token i tożsamość     | Cookie sesji `aurora_session` i nagłówek `X-CSRF-Token`; reprezentuje zalogowanego administratora.                                                                         |
+| Dozwolone role lub uprawnienia | Wyłącznie administrator.                                                                                                                                                   |
+| Ograniczenia dostępu do zasobu | Niczego nie wysyła do partnera i niczego nie zapisuje. Klucz w podglądzie jest zamaskowany. Bez pola `profile` sprawdza zapisany profil.                                   |
+
+Parametry i dane wejściowe:
+
+| Nazwa i miejsce         | Typ i wymagalność              | Opis i reguły walidacji                                                 |
+| ----------------------- | ------------------------------ | ----------------------------------------------------------------------- |
+| `partner` (ścieżka)     | string: `A`, `B`, `D`; tak     | Oznaczenie partnera.                                                    |
+| `operation` (pole body) | string; tak                    | Operacja partnera, np. `createBooking`.                                 |
+| `profile` (pole body)   | obiekt IntegrationProfile; nie | Profil do sprawdzenia przed zapisaniem.                                 |
+| `vars` (pole body)      | obiekt; nie                    | Własne wartości zmiennych ścieżki; domyślnie dane przykładowe.          |
+| `body` (pole body)      | obiekt; nie                    | Własna treść żądania w nazwach hotelu; domyślnie dane przykładowe.      |
+| `response` (pole body)  | obiekt; nie                    | Przykładowa odpowiedź partnera do sprawdzenia mapowania (dowolny JSON). |
+
+Treść żądania: JSON, obiekt IntegrationPreviewRequest; nieznane pola są odrzucane.
+
+Odpowiedź poprawna: 200 — obiekt [IntegrationPreview](#integrationpreview).
+
+Odpowiedzi błędów:
+
+| Kod HTTP | Kod błędu                   | Warunek wystąpienia                                                                                                     |
+| -------- | --------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| 401      | `AUTH_REQUIRED`             | Brak cookie sesji i tokenu CSRF albo sesja jest anonimowa: nikt nie jest zalogowany.                                    |
+| 403      | `CSRF_INVALID`              | Żądanie z sesją przeglądarki bez zgodnego tokenu CSRF.                                                                  |
+| 403      | `FORBIDDEN`                 | Zalogowany klient lub recepcjonista albo klucz partnera: operacja tylko dla administratora.                             |
+| 400      | `UNKNOWN_PARTNER_OPERATION` | Partner nie ma takiej operacji.                                                                                         |
+| 400      | `INVALID_ENDPOINT_TEMPLATE` | Ścieżka w profilu używa nieznanej zmiennej.                                                                             |
+| —        | błędy wspólne               | 400 `VALIDATION_ERROR`, 400 `INVALID_JSON`, 413 `PAYLOAD_TOO_LARGE`; 403 `PASSWORD_CHANGE_REQUIRED`; 429 `RATE_LIMITED` |
 
 ## Zewnętrzne bez tokenu
 
@@ -2103,6 +2172,16 @@ Wszystkie pola obiektu [Reservation](#reservation) oraz dodatkowo:
 | `hasSecret`      | boolean                                                                                                    | Czy sekret jest zapisany                      |
 | `lastTestAt`     | string (data i czas ISO 8601) lub null                                                                     | Czas ostatniego testu połączenia              |
 | `lastTestResult` | string lub null                                                                                            | Wynik ostatniego testu                        |
+| `profile`        | obiekt IntegrationProfile                                                                                  |                                               |
+
+### IntegrationDetails
+
+Wszystkie pola obiektu [Integration](#integration) oraz dodatkowo:
+
+| Pole               | Typ                                | Znaczenie |
+| ------------------ | ---------------------------------- | --------- |
+| `effectiveProfile` | obiekt                             |           |
+| `operations`       | lista: obiekt IntegrationOperation |           |
 
 ### ConnectionTest
 
@@ -2151,6 +2230,25 @@ Wszystkie pola obiektu [DemoVoucherCreate](#demovouchercreate) oraz dodatkowo:
 | `kind`     | string: `hotel` | Rodzaj części vouchera             |
 | `used`     | boolean         | Czy część została już wykorzystana |
 
+### IntegrationProfileExport
+
+| Pole        | Typ                                    | Znaczenie                                     |
+| ----------- | -------------------------------------- | --------------------------------------------- |
+| `format`    | string: `aurora-integration-profile/1` |                                               |
+| `partner`   | string: `A`, `B`, `D`                  | Oznaczenie partnera                           |
+| `mode`      | string: `demo`, `real`                 | Tryb połączenia                               |
+| `baseUrl`   | string                                 | Adres API partnera                            |
+| `timeoutMs` | integer                                | Limit czasu jednego wywołania w milisekundach |
+| `profile`   | obiekt IntegrationProfile              |                                               |
+
+### IntegrationPreview
+
+| Pole        | Typ    | Znaczenie |
+| ----------- | ------ | --------- |
+| `operation` | string |           |
+| `request`   | obiekt |           |
+| `response`  | obiekt |           |
+
 ### Error
 
 | Pole    | Typ    | Znaczenie                                                                  |
@@ -2193,3 +2291,30 @@ Wszystkie pola obiektu [DemoVoucherCreate](#demovouchercreate) oraz dodatkowo:
 | `name`  | string (2–120 znaków)  | Imię i nazwisko osoby kontaktowej                                         |
 | `email` | string (do 254 znaków) | E-mail osoby kontaktowej; pusty, jeśli recepcja lub partner go nie podali |
 | `phone` | string (do 30 znaków)  | Telefon osoby kontaktowej; może być pusty                                 |
+
+### IntegrationProfile
+
+| Pole                | Typ                           | Znaczenie |
+| ------------------- | ----------------------------- | --------- |
+| `auth`              | obiekt                        |           |
+| `headers`           | obiekt                        |           |
+| `idempotencyHeader` | string (do 100 znaków)        |           |
+| `retries`           | integer (0–3, domyślnie 1)    |           |
+| `retryDelayMs`      | integer (0–5000, domyślnie 0) |           |
+| `endpoints`         | obiekt                        |           |
+| `responseEnvelope`  | string (do 200 znaków)        |           |
+| `requestFields`     | obiekt                        |           |
+| `requestExtras`     | obiekt                        |           |
+| `responseFields`    | obiekt                        |           |
+| `statusMap`         | obiekt                        |           |
+
+### IntegrationOperation
+
+| Pole        | Typ           | Znaczenie             |
+| ----------- | ------------- | --------------------- |
+| `id`        | string        | Identyfikator obiektu |
+| `label`     | string        |                       |
+| `method`    | string        |                       |
+| `path`      | string        |                       |
+| `variables` | lista: string |                       |
+| `write`     | boolean       |                       |
