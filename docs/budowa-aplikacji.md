@@ -34,6 +34,7 @@ Reguły, od których zależy zapis danych, są w serwerze. Formularze sprawdzaj�
 | `backend/src/integrations/router.ts`    | Operacje API dla planu pobytu, partnerów, kluczy i voucherów                 |
 | `backend/src/integrations/services.ts`  | Reguły usług A/B i vouchera D                                                |
 | `backend/src/integrations/adapters.ts`  | Wywołania A/B/D oraz symulator trybu demo                                    |
+| `backend/src/integrations/profile.ts`   | Profil połączenia: ścieżki, metody, logowanie, nagłówki i nazwy pól partnera |
 | `backend/src/integrations/transport.ts` | Połączenie HTTP z partnerem: dozwolone hosty, limit czasu, brak przekierowań |
 | `backend/src/integrations/store.ts`     | Tabele integracji, szyfrowanie sekretów i sprawdzanie kluczy API             |
 | `backend/src/internal.ts`               | API usług wewnętrznych `/internal/v1` (W-01–W-05) i tokeny usług             |
@@ -42,24 +43,26 @@ Reguły, od których zależy zapis danych, są w serwerze. Formularze sprawdzaj�
 | `backend/src/app.ts`, `server.ts`       | Kolejność warstw serwera, nagłówki bezpieczeństwa, start i zamknięcie        |
 | `frontend/src/api.ts`                   | Wywołania API z interfejsu i obsługa błędów                                  |
 | `frontend/src/pages/`                   | Ekrany i formularze                                                          |
+| `frontend/src/components.tsx`           | Wspólne elementy: pola z błędami, okna, ustawienia wyświetlania „Wygląd”     |
 | `backend/tests/`, `frontend/e2e/`       | Testy serwera i testy w przeglądarce                                         |
 | `docs/openapi.yaml`                     | Kontrakt API                                                                 |
 | `scripts/`                              | Przygotowanie środowiska i kopia bazy                                        |
 
 Ekrany interfejsu:
 
-| Adres w aplikacji     | Ekran                                           | Kto ma dostęp |
-| --------------------- | ----------------------------------------------- | ------------- |
-| `/`, `/rooms`         | Oferta, wyszukiwarka i formularz rezerwacji     | Każdy         |
-| `/login`, `/register` | Logowanie i rejestracja                         | Każdy         |
-| `/reservations`       | Lista rezerwacji; dla personelu pulpit recepcji | Zalogowani    |
-| `/reservations/:id`   | Szczegóły pobytu, goście i plan usług           | Zalogowani    |
-| `/profile`            | Profil i zmiana hasła                           | Zalogowani    |
-| `/admin/offer`        | Pokoje i pakiety                                | Administrator |
-| `/admin/users`        | Konta i role                                    | Administrator |
-| `/admin/integrations` | Połączenia A/B/D, klucze API, vouchery testowe  | Administrator |
-| `/admin/settings`     | Nazwa hotelu i godziny pobytu                   | Administrator |
-| `/admin/audit`        | Historia operacji                               | Administrator |
+| Adres w aplikacji                  | Ekran                                                             | Kto ma dostęp |
+| ---------------------------------- | ----------------------------------------------------------------- | ------------- |
+| `/`, `/rooms`                      | Oferta, wyszukiwarka i formularz rezerwacji                       | Każdy         |
+| `/login`, `/register`              | Logowanie i rejestracja                                           | Każdy         |
+| `/reservations`                    | Lista rezerwacji; dla personelu pulpit recepcji                   | Zalogowani    |
+| `/reservations/:id`                | Szczegóły pobytu, goście i plan usług                             | Zalogowani    |
+| `/profile`                         | Profil i zmiana hasła                                             | Zalogowani    |
+| `/admin/offer`                     | Pokoje i pakiety                                                  | Administrator |
+| `/admin/users`                     | Konta i role                                                      | Administrator |
+| `/admin/integrations`              | Połączenia A/B/D, klucze API, vouchery testowe                    | Administrator |
+| `/admin/integrations/:partner/api` | Konfiguracja API partnera: adresy, logowanie, pola, podgląd, plik | Administrator |
+| `/admin/settings`                  | Nazwa hotelu i godziny pobytu                                     | Administrator |
+| `/admin/audit`                     | Historia operacji                                                 | Administrator |
 
 Ukrycie ekranu w interfejsie jest tylko wygodą. O dostępie decyduje serwer; opis jest w [projekcie endpointów](api/projekt-endpointow.md).
 

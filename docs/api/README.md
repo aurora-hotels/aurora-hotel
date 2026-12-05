@@ -7,6 +7,7 @@ Powiązane strony:
 - [Projekt endpointów](projekt-endpointow.md): role, grupy operacji, macierz uprawnień i uzasadnienie decyzji;
 - [Karty endpointów](karty-endpointow.md): parametry, odpowiedzi i błędy każdej operacji;
 - [Kontrakty A/B/D](integracje.md): czego hotel oczekuje od API pozostałych grup;
+- [Konfiguracja API partnera](konfiguracja-integracji.md): jak hotel łączy się z grupą, której API ma inne adresy, nazwy pól albo logowanie;
 - [openapi.yaml](../openapi.yaml): pełny kontrakt w formacie OpenAPI 3.
 
 API usług wewnętrznych hotelu (`/internal/v1`, [openapi-internal.yaml](../openapi-internal.yaml)) nie jest przeznaczone dla innych grup: działa tylko z tokenami usług hotelu i na serwerze publicznym nie jest dostępne z Internetu.

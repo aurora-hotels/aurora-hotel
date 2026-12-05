@@ -4,7 +4,7 @@ Przeznaczenie: ustalenia dotyczące integracji; format, którego hotel oczekuje 
 
 A odpowiada za masaże, B za fitness, nasza grupa C za hotel, a D za vouchery. Hotel przyjmuje rezerwacje przez własne API i łączy się z A, B i D ze swojego serwera. Klucze partnerów pozostają na serwerze i nie trafiają do przeglądarki.
 
-Aplikacja ma dwa tryby połączenia: `demo`, który zwraca odpowiedzi lokalnie, oraz `real`, który wykonuje żądania HTTP. **Poniższy format jest propozycją obsługiwaną przez nasz kod.** Pozostałe grupy muszą go potwierdzić albo wspólnie z nami zmienić. Jeśli ich API ma inne pola lub ścieżki, dostosujemy adaptery.
+Aplikacja ma dwa tryby połączenia: `demo`, który zwraca odpowiedzi lokalnie, oraz `real`, który wykonuje żądania HTTP. **Poniższy format jest domyślnym kontraktem hotelu.** Grupa, która ma już własne API z innymi ścieżkami, nazwami pól albo logowaniem, nie musi go zmieniać: administrator hotelu ustawia różnice w panelu „Konfiguracja API partnera”, bez zmiany kodu. Opis: [konfiguracja integracji](konfiguracja-integracji.md).
 
 ## Stan integracji
 
@@ -29,15 +29,15 @@ Zadanie w Jirze: [KAN-13](https://zielinskiadis.atlassian.net/browse/KAN-13).
 
 ## Ustawienia po naszej stronie
 
-W panelu administratora wybieramy partnera i ustawiamy `enabled`, `mode`, `baseUrl`, `timeoutMs`, `authHeader` oraz `secret`.
+W panelu administratora wybieramy partnera i ustawiamy `enabled`, `mode`, `baseUrl`, `timeoutMs` oraz `secret`. Sposób logowania, inne ścieżki, nagłówki i nazwy pól ustawia się w [konfiguracji API partnera](konfiguracja-integracji.md).
 
 - `baseUrl` może zawierać prefiks, np. `https://api-grupa-a.example/api/v1`. Kod dopisuje do niego ścieżki z tabel poniżej.
-- `authHeader` to `X-API-Key` lub `Authorization`. W drugim przypadku można wpisać sam token albo `Bearer …`; prefiks zostanie dodany tylko raz.
+- Domyślnie klucz idzie w nagłówku `X-API-Key`. Logowanie `Bearer` dodaje prefiks `Bearer` tylko raz, więc można wpisać sam token albo `Bearer …`. Inne sposoby (Basic, parametr w adresie) opisuje [konfiguracja integracji](konfiguracja-integracji.md#logowanie).
 - `timeoutMs` przyjmuje od 1000 do 30000 ms. To wspólny limit na DNS i HTTP jednej próby. Wywołanie z ponowieniem może łącznie potrwać dłużej.
 - `secret` wpisujemy przy konfiguracji lub zmianie klucza. Zapisana wartość jest zaszyfrowana i pokazywana tylko jako maska.
 - Host musi znaleźć się w `ALLOWED_PARTNER_HOSTS`. Dla połączenia w sieci lokalnej potrzebny jest także wpis w `ALLOW_PRIVATE_PARTNER_HOSTS`. Opis jest w [konfiguracji](../konfiguracja.md#hosty-partnerów).
 
-Adresy wpisujemy po uzgodnieniu z drugą grupą. Zmianę ścieżek lub pól w adapterze wysyłamy razem z testem kontraktu w tym samym commicie.
+Adresy wpisujemy po uzgodnieniu z drugą grupą. Ustawienia połączenia eksportujemy do pliku JSON (bez klucza) i dołączamy do ustaleń z grupą, żeby obie strony miały ten sam opis.
 
 ## Wspólny format i ponawianie
 
