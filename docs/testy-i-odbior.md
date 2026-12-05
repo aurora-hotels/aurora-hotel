@@ -4,14 +4,15 @@ Przeznaczenie: wyniki testów, pokrycie planu T-01–T-26, zasady odbioru i zgł
 
 ## Wyniki
 
-| Data       | Wersja kodu                                | Testy serwera | Testy w przeglądarce (Chromium) | Pozostałe kontrole                                                                                                                                                                                                 | Gdzie uruchomiono                               |
-| ---------- | ------------------------------------------ | ------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------- |
-| 02.11.2026 | pierwsza pełna wersja                      | 70 z 70       | 6 z 6                           | Typy, build, formatowanie, OpenAPI                                                                                                                                                                                 | Lokalnie oraz GitHub Actions                    |
-| 17.11.2026 | poprawki po przeglądzie i ta dokumentacja  | 77 z 77       | 6 z 6                           | Typy, build, formatowanie, OpenAPI, `npm audit` bez zgłoszonych podatności                                                                                                                                         | Lokalnie, Node.js 24.22.3                       |
-| 19.11.2026 | API wewnętrzne, praca bez D, wdrożenie     | 90 z 90       | 7 z 7                           | Typy, build, formatowanie, OpenAPI (oba pliki), `npm audit`, obraz Docker                                                                                                                                          | Lokalnie, Node.js 24.22.3, oraz kontener Docker |
-| 21.11.2026 | zmiany scalone do `main`                   | 90 z 90       | 7 z 7                           | Typy, build, formatowanie                                                                                                                                                                                          | GitHub Actions                                  |
-| 22.11.2026 | wersja na https://aurora.adiss.pl          | —             | —                               | Kontrola wdrożenia: HTTPS i przekierowanie z HTTP, cookie `Secure`/`HttpOnly`/`SameSite=Lax`, nagłówki HSTS i CSP, `/health`, `/api/docs`, `/internal` niedostępne z zewnątrz, zapis bez logowania odrzucony (401) | Serwer VPS                                      |
-| 22.11.2026 | prostszy zapis rezerwacji, limit 100 pokoi | 96 z 96       | 7 z 7                           | Typy, build, formatowanie, OpenAPI (oba pliki), linki w dokumentacji                                                                                                                                               | Lokalnie, Node.js 24                            |
+| Data       | Wersja kodu                                           | Testy serwera | Testy w przeglądarce (Chromium) | Pozostałe kontrole                                                                                                                                                                                                 | Gdzie uruchomiono                               |
+| ---------- | ----------------------------------------------------- | ------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------- |
+| 02.11.2026 | pierwsza pełna wersja                                 | 70 z 70       | 6 z 6                           | Typy, build, formatowanie, OpenAPI                                                                                                                                                                                 | Lokalnie oraz GitHub Actions                    |
+| 17.11.2026 | poprawki po przeglądzie i ta dokumentacja             | 77 z 77       | 6 z 6                           | Typy, build, formatowanie, OpenAPI, `npm audit` bez zgłoszonych podatności                                                                                                                                         | Lokalnie, Node.js 24.22.3                       |
+| 19.11.2026 | API wewnętrzne, praca bez D, wdrożenie                | 90 z 90       | 7 z 7                           | Typy, build, formatowanie, OpenAPI (oba pliki), `npm audit`, obraz Docker                                                                                                                                          | Lokalnie, Node.js 24.22.3, oraz kontener Docker |
+| 21.11.2026 | zmiany scalone do `main`                              | 90 z 90       | 7 z 7                           | Typy, build, formatowanie                                                                                                                                                                                          | GitHub Actions                                  |
+| 22.11.2026 | wersja na https://aurora.adiss.pl                     | —             | —                               | Kontrola wdrożenia: HTTPS i przekierowanie z HTTP, cookie `Secure`/`HttpOnly`/`SameSite=Lax`, nagłówki HSTS i CSP, `/health`, `/api/docs`, `/internal` niedostępne z zewnątrz, zapis bez logowania odrzucony (401) | Serwer VPS                                      |
+| 22.11.2026 | prostszy zapis rezerwacji, limit 100 pokoi            | 96 z 96       | 7 z 7                           | Typy, build, formatowanie, OpenAPI (oba pliki), linki w dokumentacji                                                                                                                                               | Lokalnie, Node.js 24                            |
+| 05.12.2026 | projektowanie uniwersalne, konfiguracja API partnerów | 102 z 102     | 15 z 15                         | Typy, build, formatowanie, OpenAPI (oba pliki), linki w dokumentacji, przegląd WCAG 2.1 AA (axe-core) bez naruszeń                                                                                                 | Lokalnie, Node.js 24                            |
 
 Aktualny wynik zawsze pokazuje terminal albo zakładka Actions w repozytorium; tabela zapisuje tylko uruchomienia, które rzeczywiście wykonaliśmy.
 
@@ -43,6 +44,8 @@ Każda zmiana wysłana do gałęzi `main` i każdy pull request uruchamia te sam
 | Praca bez D          | Po wyłączeniu D formularz nie pokazuje vouchera, zwykły pobyt działa; aktywnego D nie da się wyłączyć.           |
 | Usługi wewnętrzne    | Tylko token usługi z właściwym zakresem; wyjaśnianie niepewnych operacji bez duplikatu; kopia i porządkowanie.   |
 | Interfejs            | Formularze klienta, recepcji i administratora; podstawowa obsługa klawiatury i widok o szerokości 390 px.        |
+| Dostępność           | Brak naruszeń WCAG 2.1 AA wykrywanych przez axe-core; klawiatura, fokus, tytuły stron, wysoki kontrast, 320 px.  |
+| Konfiguracja API     | Połączenie z partnerem o innych ścieżkach, polach i logowaniu; podgląd bez wysyłania; eksport bez klucza.        |
 
 ## Pokrycie planu testów T-01–T-26
 
@@ -90,6 +93,12 @@ Test dwóch procesów dotyczy atomowości zapisu w SQLite. Nie oznacza zgody na 
 5. Administrator zmienia scenariusz integracji, tworzy klucz API, sprawdza jego działanie i odbiera mu dostęp.
 6. Voucher demo powstaje w formularzu, trafia do rezerwacji i po wymeldowaniu ma potwierdzone wykonanie części hotelowej w D.
 7. Po wyłączeniu połączenia z D formularz rezerwacji nie pokazuje pól vouchera, a zwykła rezerwacja zapisuje się poprawnie.
+8. Strony publiczne, panel recepcji i administratora, okno rezerwacji i tryb wysokiego kontrastu przechodzą przegląd WCAG 2.1 AA (axe-core) bez naruszeń (`dostepnosc.spec.ts`).
+9. Link „Przejdź do treści” jest pierwszy w kolejności klawiatury, każda strona ma własny tytuł, a po przejściu na inną stronę fokus trafia na jej nagłówek.
+10. Ustawienia „Wygląd” (rozmiar tekstu, kontrast, animacje) działają i zostają po odświeżeniu; ustawienie większego kontrastu w systemie włącza wysoki kontrast samo.
+11. Błąd z serwera pojawia się przy właściwym polu formularza i jest z nim powiązany dla czytnika ekranu.
+12. Strony mieszczą się w szerokości 320 px bez przewijania w bok.
+13. Administrator ustawia konfigurację API partnera A, sprawdza podgląd żądania i odczytu odpowiedzi, zapisuje ją i przywraca domyślny kontrakt (`integracje.spec.ts`).
 
 ## Odbiór zadania
 

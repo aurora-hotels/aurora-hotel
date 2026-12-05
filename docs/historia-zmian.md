@@ -49,3 +49,13 @@ Przeznaczenie: co i kiedy zmieniało się w projekcie, w kolejności prac. Szcze
 - Hotel może mieć najwyżej 100 pokoi; lista pokoi i wyniki wyszukiwania mieszczą się na jednej stronie.
 - Opis API pod `/api/docs`: adresy serwerów (ten serwer, produkcja, lokalny), przy każdej operacji kto może ją wywołać, zasady, możliwe błędy oraz przykłady żądań i odpowiedzi z działającej aplikacji.
 - Karty endpointów, instrukcja API i wyniki testów zaktualizowane.
+
+## 5 grudnia 2026 — projektowanie uniwersalne i konfiguracja API partnerów
+
+- Strona [projektowanie uniwersalne](projektowanie-uniwersalne.md): definicje (Konwencja ONZ, ustawa o dostępności, Rada Europy, 7 zasad NC State, WCAG 2.1, Polski Akt o Dostępności) i to, jak spełnia je aplikacja, API i dokumentacja.
+- Interfejs: kontrast tekstu i pól zgodny z WCAG 2.1 AA, tekst w jednostkach `rem` i nie mniejszy niż 12 px, cele dotyku co najmniej 44 px, wyraźny fokus.
+- Ustawienia „Wygląd”: rozmiar tekstu, wysoki kontrast, ograniczone animacje; bez wyboru działają ustawienia systemu.
+- Tytuł każdej strony, fokus na nagłówku po zmianie strony, błędy z serwera przy polach formularza i powiązane z nimi dla czytnika ekranu.
+- Automatyczny przegląd WCAG 2.1 AA (axe-core) i próby klawiatury w testach w przeglądarce.
+- Konfiguracja API partnera: własne ścieżki i metody operacji, logowanie (nagłówek, Bearer, Basic, parametr w adresie), dodatkowe nagłówki, nagłówek z ID operacji, ponowienia odczytu, koperta odpowiedzi, nazwy pól w żądaniu i odpowiedzi oraz stany usług. Podgląd żądania bez wysyłania, eksport i import pliku JSON. Opis: [konfiguracja API partnera](api/konfiguracja-integracji.md).
+- Nowe operacje API: eksport konfiguracji (ZT-43) i podgląd żądania (ZT-44).
